@@ -878,6 +878,7 @@
                     <table class="w-full text-left text-sm">
                         <thead class="bg-navy-50 text-navy-800">
                             <tr>
+                                <th class="px-4 py-3 font-semibold text-center w-16">ลำดับ</th>
                                 <th class="px-4 py-3 font-semibold">เลขที่สมาชิก</th>
                                 <th class="px-4 py-3 font-semibold">ชื่อ-นามสกุล</th>
                                 <th class="px-4 py-3 font-semibold">ที่อยู่ / ตำบล</th>
@@ -888,9 +889,10 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             ${filtered.length === 0
-                                ? `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">ไม่พบข้อมูลสมาชิก</td></tr>`
-                                : filtered.map(m => `
+                                ? `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">ไม่พบข้อมูลสมาชิก</td></tr>`
+                                : filtered.map((m, idx) => `
                                     <tr class="hover:bg-slate-50">
+                                        <td class="px-4 py-3 text-center font-semibold text-slate-500">${idx + 1}</td>
                                         <td class="px-4 py-3 font-bold text-navy-800">${escapeHtml(m.memberNo)}</td>
                                         <td class="px-4 py-3 font-medium">${escapeHtml(m.name)}</td>
                                         <td class="px-4 py-3 text-slate-600">${escapeHtml(m.address)} ต.${escapeHtml(m.subdistrict)} อ.${escapeHtml(m.district)}</td>
