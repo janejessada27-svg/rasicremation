@@ -208,9 +208,12 @@
             <div class="border-t border-navy-700 bg-navy-900/60 p-4 text-xs text-slate-300">
                 <div class="flex items-center justify-between">
                     <span>โหมดการทำงาน:</span>
-                    <span class="rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-300 font-medium">ออฟไลน์ (Local)</span>
+                    <span id="sidebar-sync-badge" class="rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-300 font-medium">ออฟไลน์ (Local)</span>
                 </div>
                 <p class="mt-1.5 text-slate-400">ปีงบประมาณ/พ.ศ.: <strong id="sidebar-year" class="text-gold-400">2569</strong></p>
+                <button type="button" onclick="syncCloudDatabase(true)" class="mt-2.5 w-full rounded-lg border border-navy-700 bg-navy-800 px-3 py-1.5 text-xs font-semibold text-gold-400 hover:bg-navy-700 transition">
+                    ซิงก์ข้อมูลออนไลน์
+                </button>
             </div>
         </aside>
 
@@ -251,7 +254,7 @@
         // 1. ค่าคงที่และข้อมูลเริ่มต้น (Constants & Initial Mock Data)
         // =====================================================================
         const STORAGE_KEY = 'rasi_cremation_db_v2';
-
+        const CLOUD_CONFIG_KEY = 'rasi_cremation_cloud_cfg_v1';
         const THAI_MONTHS = [
             'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
             'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
@@ -428,9 +431,165 @@
         // 2. State Management & Persistence
         // =====================================================================
         let db = loadDatabase();
+        let cloudConfig = loadCloudConfig();
+        let isCloudSyncing = false;
+        let cloudSaveTimer = null;
         let currentPage = 'dashboard';
         let selectedRoundId = '2569-01';
         let selectedPaymentMemberId = null;
+
+        function loadCloudConfig() {
+            try {
+                const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return {
+                        enabled: Boolean(parsed.enabled),
+                        apiUrl: String(parsed.apiUrl || '').trim(),
+                        syncKey: String(parsed.syncKey || 'rasi_club_main').trim(),
+                        lastSyncAt: parsed.lastSyncAt || null
+                    };
+                }
+            } catch (e) {
+                console.error('Error loading cloud config:', e);
+            }
+            return { enabled: false, apiUrl: '', syncKey: 'rasi_club_main', lastSyncAt: null };
+        }
+
+        function saveCloudConfig() {
+            try {
+                localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
+            } catch (e) {
+                console.error('Error saving cloud config:', e);
+            }
+        }
+
+        function updateSyncBadge(text = null, tone = 'local') {
+            const badge = document.getElementById('sidebar-sync-badge');
+            if (!badge) return;
+            if (text) {
+                badge.textContent = text;
+            } else if (cloudConfig.enabled && cloudConfig.apiUrl) {
+                badge.textContent = isCloudSyncing ? 'กำลังซิงก์...' : 'ออนไลน์ (Cloud)';
+            } else {
+                badge.textContent = 'ออฟไลน์ (Local)';
+            }
+
+            const toneMap = {
+                local: 'bg-emerald-500/20 text-emerald-300',
+                online: 'bg-sky-500/20 text-sky-300',
+                syncing: 'bg-amber-500/20 text-amber-300',
+                error: 'bg-rose-500/20 text-rose-300'
+            };
+            badge.className = `rounded-full px-2 py-0.5 font-medium ${toneMap[tone] || toneMap.local}`;
+        }
+
+        function isValidDatabasePayload(parsed) {
+            return Boolean(
+                parsed &&
+                parsed.settings &&
+                Array.isArray(parsed.members) &&
+                Array.isArray(parsed.deceased) &&
+                Array.isArray(parsed.rounds) &&
+                Array.isArray(parsed.payments)
+            );
+        }
+
+        async function pushDatabaseToCloud(showMessage = false) {
+            if (!cloudConfig.enabled || !cloudConfig.apiUrl) return;
+            isCloudSyncing = true;
+            updateSyncBadge('กำลังบันทึก...', 'syncing');
+            try {
+                // ใช้ text/plain เพื่อลดปัญหา CORS preflight กับ Google Apps Script Web App
+                const res = await fetch(cloudConfig.apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'save',
+                        syncKey: cloudConfig.syncKey || 'rasi_club_main',
+                        updatedAt: new Date().toISOString(),
+                        data: db
+                    })
+                });
+                const result = await res.json();
+                if (!res.ok || !result.ok) {
+                    throw new Error(result.error || 'บันทึกฐานข้อมูลออนไลน์ไม่สำเร็จ');
+                }
+                cloudConfig.lastSyncAt = new Date().toISOString();
+                saveCloudConfig();
+                if (showMessage) showToast('บันทึกข้อมูลขึ้นฐานข้อมูลออนไลน์เรียบร้อยแล้ว');
+            } catch (err) {
+                console.error('Cloud push error:', err);
+                updateSyncBadge('ซิงก์พลาด', 'error');
+                if (showMessage) showToast('ไม่สามารถบันทึกขึ้นออนไลน์ได้: ' + err.message, 'error');
+            } finally {
+                isCloudSyncing = false;
+                if (cloudConfig.enabled && cloudConfig.apiUrl) {
+                    updateSyncBadge('ออนไลน์ (Cloud)', 'online');
+                }
+            }
+        }
+
+        async function pullDatabaseFromCloud(showMessage = false) {
+            if (!cloudConfig.enabled || !cloudConfig.apiUrl) {
+                if (showMessage) showToast('กรุณาตั้งค่า URL ฐานข้อมูลออนไลน์ก่อน', 'warning');
+                return false;
+            }
+            isCloudSyncing = true;
+            updateSyncBadge('กำลังดึงข้อมูล...', 'syncing');
+            try {
+                const sep = cloudConfig.apiUrl.includes('?') ? '&' : '?';
+                const url = `${cloudConfig.apiUrl}${sep}syncKey=${encodeURIComponent(cloudConfig.syncKey || 'rasi_club_main')}&t=${Date.now()}`;
+                const res = await fetch(url, { method: 'GET' });
+                const result = await res.json();
+                if (!res.ok || !result.ok) {
+                    throw new Error(result.error || 'ดึงข้อมูลออนไลน์ไม่สำเร็จ');
+                }
+                if (result.data && isValidDatabasePayload(result.data)) {
+                    db = result.data;
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+                    cloudConfig.lastSyncAt = new Date().toISOString();
+                    saveCloudConfig();
+                    renderShellHeader();
+                    navigateTo(currentPage);
+                    if (showMessage) showToast('ดึงข้อมูลล่าสุดจากฐานข้อมูลออนไลน์เรียบร้อยแล้ว');
+                    return true;
+                }
+                if (showMessage) showToast('ยังไม่มีข้อมูลบนคลาวด์ ระบบจะใช้ข้อมูลปัจจุบัน', 'info');
+                return false;
+            } catch (err) {
+                console.error('Cloud pull error:', err);
+                updateSyncBadge('ซิงก์พลาด', 'error');
+                if (showMessage) showToast('ดึงข้อมูลออนไลน์ไม่สำเร็จ: ' + err.message, 'error');
+                return false;
+            } finally {
+                isCloudSyncing = false;
+                if (cloudConfig.enabled && cloudConfig.apiUrl) {
+                    updateSyncBadge('ออนไลน์ (Cloud)', 'online');
+                }
+            }
+        }
+
+        async function syncCloudDatabase(pullFirst = true) {
+            if (!cloudConfig.enabled || !cloudConfig.apiUrl) {
+                navigateTo('backup');
+                showToast('กรุณาใส่ URL ของ Google Apps Script ในหน้าสำรองข้อมูล', 'warning');
+                return;
+            }
+            if (pullFirst) {
+                await pullDatabaseFromCloud(true);
+            } else {
+                await pushDatabaseToCloud(true);
+            }
+        }
+
+        function scheduleCloudSave() {
+            if (!cloudConfig.enabled || !cloudConfig.apiUrl) return;
+            clearTimeout(cloudSaveTimer);
+            cloudSaveTimer = setTimeout(() => {
+                pushDatabaseToCloud(false);
+            }, 900);
+        }
 
         function loadDatabase() {
             try {
@@ -452,6 +611,7 @@
         function saveDatabase() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+                scheduleCloudSave();
             } catch (e) {
                 showToast('เกิดข้อผิดพลาดในการบันทึกข้อมูล (พื้นที่เต็มหรือถูกจำกัด)', 'error');
             }
@@ -649,7 +809,7 @@
             document.getElementById('page-subtitle').textContent = db.settings.clubName;
             document.getElementById('sidebar-year').textContent = db.settings.currentYearBE;
             document.getElementById('header-date').textContent = `วันที่ ${formatThaiDate(getTodayISO())}`;
-
+            updateSyncBadge();
             const nav = document.getElementById('nav-menu');
             nav.innerHTML = MENU_ITEMS.map(item => {
                 const active = item.id === currentPage;
@@ -2423,25 +2583,76 @@
         function renderBackup() {
             const container = document.getElementById('main-content');
             const last = db.settings.lastBackupAt ? new Date(db.settings.lastBackupAt).toLocaleString('th-TH') : 'ยังไม่เคยสำรองข้อมูล';
+            const lastSync = cloudConfig.lastSyncAt ? new Date(cloudConfig.lastSyncAt).toLocaleString('th-TH') : 'ยังไม่เคยซิงก์';
             container.innerHTML = `
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl">
+                <div class="space-y-6 max-w-4xl">
                     <div class="rounded-2xl bg-white p-6 shadow-xs border border-slate-200">
-                        <h3 class="text-lg font-bold text-navy-800 mb-2">สำรองฐานข้อมูล (Backup)</h3>
-                        <p class="text-sm text-slate-500 mb-4">ดาวน์โหลดข้อมูลทั้งหมดเก็บไว้ในเครื่องเป็นไฟล์ .json เพื่อความปลอดภัย</p>
-                        <p class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 mb-5 border border-slate-200">
-                            วันที่สำรองข้อมูลล่าสุด: <strong class="text-navy-800">${last}</strong>
-                        </p>
-                        <button onclick="downloadBackup()" class="w-full rounded-xl bg-navy-800 px-5 py-3 text-sm font-semibold text-white hover:bg-navy-700">ดาวน์โหลดไฟล์สำรอง (.json)</button>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <h3 class="text-lg font-bold text-navy-800">ฐานข้อมูลออนไลน์ (Google Sheets / Apps Script)</h3>
+                            <span class="rounded-full px-3 py-1 text-xs font-semibold ${cloudConfig.enabled && cloudConfig.apiUrl ? 'bg-sky-100 text-sky-700' : 'bg-slate-100 text-slate-600'}">
+                                ${cloudConfig.enabled && cloudConfig.apiUrl ? 'เปิดใช้งานซิงก์ออนไลน์' : 'ปิดอยู่ (ใช้เฉพาะเครื่องนี้)'}
+                            </span>
+                        </div>
+                        <p class="text-sm text-slate-500 mb-4">เชื่อมต่อ Web App URL ของ Google Apps Script เพื่อให้ทุกเครื่องที่เปิดเว็บจาก GitHub Pages เห็นและบันทึกข้อมูลตรงกัน</p>
+                        <form onsubmit="saveCloudConfigForm(event)" class="space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Web App URL (Google Apps Script)</label>
+                                    <input type="url" name="apiUrl" value="${escapeHtml(cloudConfig.apiUrl)}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">รหัสกลุ่ม/ชมรม (Sync Key)</label>
+                                    <input type="text" name="syncKey" value="${escapeHtml(cloudConfig.syncKey || 'rasi_club_main')}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                                </div>
+                            </div>
+                            <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="enabled" ${cloudConfig.enabled ? 'checked' : ''} class="h-4 w-4 rounded text-navy-800">
+                                <span>เปิดใช้งานซิงก์ข้อมูลอัตโนมัติ (ดึงข้อมูลตอนเปิดเว็บ และบันทึกขึ้นคลาวด์เมื่อมีการแก้ไข)</span>
+                            </label>
+                            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                                <span class="text-xs text-slate-500">ซิงก์ล่าสุด: <strong>${lastSync}</strong></span>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="button" onclick="pullDatabaseFromCloud(true)" class="rounded-xl border border-sky-600 px-4 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-50">ดึงข้อมูลจากคลาวด์</button>
+                                    <button type="button" onclick="pushDatabaseToCloud(true)" class="rounded-xl border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">อัปโหลดข้อมูลขึ้นคลาวด์</button>
+                                    <button type="submit" class="rounded-xl bg-navy-800 px-5 py-2 text-sm font-semibold text-white hover:bg-navy-700">บันทึกการเชื่อมต่อ</button>
+                                </div>
+                            </div>
+                        </form>
                     </div>
 
-                    <div class="rounded-2xl bg-white p-6 shadow-xs border border-slate-200">
-                        <h3 class="text-lg font-bold text-navy-800 mb-2">กู้คืนข้อมูล (Restore)</h3>
-                        <p class="text-sm text-slate-500 mb-4">เลือกไฟล์สำรอง (.json) ที่เคยดาวน์โหลดไว้เพื่อกู้คืนข้อมูลกลับเข้าสู่ระบบ</p>
-                        <input type="file" accept=".json,application/json" onchange="restoreBackup(event)" class="block w-full text-sm text-slate-600 border border-slate-300 rounded-xl p-2 bg-slate-50 mb-4">
-                        <p class="text-xs text-rose-600">* ข้อมูลปัจจุบันจะถูกแทนที่ด้วยข้อมูลจากไฟล์สำรอง</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="rounded-2xl bg-white p-6 shadow-xs border border-slate-200">
+                            <h3 class="text-lg font-bold text-navy-800 mb-2">สำรองฐานข้อมูล (Backup)</h3>
+                            <p class="text-sm text-slate-500 mb-4">ดาวน์โหลดข้อมูลทั้งหมดเก็บไว้ในเครื่องเป็นไฟล์ .json เพื่อความปลอดภัย</p>
+                            <p class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 mb-5 border border-slate-200">
+                                วันที่สำรองข้อมูลล่าสุด: <strong class="text-navy-800">${last}</strong>
+                            </p>
+                            <button onclick="downloadBackup()" class="w-full rounded-xl bg-navy-800 px-5 py-3 text-sm font-semibold text-white hover:bg-navy-700">ดาวน์โหลดไฟล์สำรอง (.json)</button>
+                        </div>
+
+                        <div class="rounded-2xl bg-white p-6 shadow-xs border border-slate-200">
+                            <h3 class="text-lg font-bold text-navy-800 mb-2">กู้คืนข้อมูล (Restore)</h3>
+                            <p class="text-sm text-slate-500 mb-4">เลือกไฟล์สำรอง (.json) ที่เคยดาวน์โหลดไว้เพื่อกู้คืนข้อมูลกลับเข้าสู่ระบบ</p>
+                            <input type="file" accept=".json,application/json" onchange="restoreBackup(event)" class="block w-full text-sm text-slate-600 border border-slate-300 rounded-xl p-2 bg-slate-50 mb-4">
+                            <p class="text-xs text-rose-600">* ข้อมูลปัจจุบันจะถูกแทนที่ด้วยข้อมูลจากไฟล์สำรอง</p>
+                        </div>
                     </div>
                 </div>
             `;
+        }
+
+        function saveCloudConfigForm(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            cloudConfig.apiUrl = String(fd.get('apiUrl') || '').trim();
+            cloudConfig.syncKey = String(fd.get('syncKey') || 'rasi_club_main').trim() || 'rasi_club_main';
+            cloudConfig.enabled = Boolean(fd.get('enabled')) && Boolean(cloudConfig.apiUrl);
+            saveCloudConfig();
+            renderShellHeader();
+            showToast('บันทึกการตั้งค่าฐานข้อมูลออนไลน์เรียบร้อยแล้ว');
+            if (cloudConfig.enabled) {
+                pullDatabaseFromCloud(true);
+            }
         }
 
         function downloadBackup() {
@@ -2483,8 +2694,11 @@
         }
 
         // เริ่มต้นระบบเมื่อโหลดหน้าเว็บ
-        window.onload = function() {
+        window.onload = async function() {
             navigateTo('dashboard');
+            if (cloudConfig.enabled && cloudConfig.apiUrl) {
+                await pullDatabaseFromCloud(false);
+            }
         };
     </script>
 </body>
