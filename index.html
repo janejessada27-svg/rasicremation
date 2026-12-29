@@ -1,0 +1,2489 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โปรแกรมบริหารเงินฌาปนกิจ - ชมรมข้าราชการบำเหน็จบำนาญฯ อำเภอราษีไศล</title>
+    <!-- ฟอนต์ Sarabun จาก Google Fonts (มี Fallback ฟอนต์ระบบไทยกรณีออฟไลน์) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'TH Sarabun New', 'Tahoma', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            50: '#f0f4f8',
+                            100: '#d9e2ec',
+                            700: '#1e3a5f',
+                            800: '#152c4a',
+                            900: '#0d1f36',
+                        },
+                        gold: {
+                            100: '#fdf6e3',
+                            400: '#e0b84c',
+                            500: '#c99b2e',
+                            600: '#a67c1e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Sarabun', 'TH Sarabun New', 'Tahoma', sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Print Styles */
+        #print-area { display: none; }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #app-shell, #modal-root, #toast-container {
+                display: none !important;
+            }
+            #print-area, #print-area * {
+                visibility: visible;
+            }
+            #print-area {
+                display: block !important;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: #fff;
+                color: #000;
+                padding: 0;
+                margin: 0;
+            }
+            #print-area table { display: table !important; width: 100%; border-collapse: collapse; }
+            #print-area thead { display: table-header-group !important; }
+            #print-area tbody { display: table-row-group !important; }
+            #print-area tr { display: table-row !important; }
+            #print-area th, #print-area td { display: table-cell !important; }
+            #print-area .flex-row-print { display: flex !important; flex-direction: row !important; }
+            #print-area .inline-print { display: inline-block !important; }
+            #print-area .grid-print { display: grid !important; }
+            .no-print { display: none !important; }
+
+            /* ใบเสร็จรับเงินขนาดครึ่ง A4 (A5 แนวตั้ง) สไตล์เอกสารราชการไทย */
+            .print-receipt {
+                width: 100%;
+                max-width: 196mm;
+                margin: 0 auto;
+                padding: 0 2mm;
+                box-sizing: border-box;
+                page-break-inside: avoid;
+                page-break-after: avoid;
+                background: #fff;
+                color: #000;
+            }
+            /* ต้นฉบับ + สำเนา บนกระดาษ A4 แผ่นเดียวกัน (แบ่งครึ่งบน-ล่าง พร้อมเส้นประฉีก) */
+            .print-receipt-a4-pair {
+                width: 100%;
+                max-width: 196mm;
+                height: 277mm;
+                max-height: 277mm;
+                overflow: hidden;
+                margin: 0 auto;
+                padding: 0;
+                box-sizing: border-box;
+                background: #fff;
+                color: #000;
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                page-break-after: auto;
+            }
+            .print-receipt-a4-pair .print-receipt {
+                max-width: 100%;
+                width: 100%;
+                flex: 1 1 0;
+                padding: 1.5mm 2mm;
+                margin: 0 auto !important;
+                font-size: 9.5pt !important;
+                line-height: 1.22 !important;
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+            .print-receipt-cut-line {
+                border-top: 1.5px dashed #333;
+                margin: 2mm 0;
+                position: relative;
+                text-align: center;
+                height: 0;
+                flex-shrink: 0;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+            .print-receipt-cut-line span {
+                position: relative;
+                top: -0.65em;
+                background: #fff;
+                padding: 0 8px;
+                font-size: 8.5pt;
+                color: #444;
+            }
+            /* รายงานขนาด A4 */
+            .print-a4 {
+                width: 100%;
+                padding: 6mm 8mm;
+                box-sizing: border-box;
+            }
+            /* แบบฟอร์มนำส่งเงินประจำเดือน ขนาด A4 แนวนอน */
+            .print-remittance {
+                width: 100%;
+                padding: 2mm 3mm;
+                box-sizing: border-box;
+                background: #fff;
+                color: #000;
+            }
+        }
+    </style>
+    <!-- Style แบบไดนามิกสำหรับสลับขนาดกระดาษพิมพ์ A5 แนวตั้ง / A4 แนวนอน -->
+    <style id="dynamic-page-style">@page { size: A5 portrait; margin: 8mm; }</style>
+</head>
+<body class="antialiased">
+
+    <!-- พื้นที่สำหรับพิมพ์ (ซ่อนในหน้าจอปกติ แสดงตอนสั่ง Print) -->
+    <div id="print-area"></div>
+
+    <!-- กล่องแจ้งเตือน Toast -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+    <!-- Modal กลางสำหรับ Confirm / แก้ไขข้อมูล / ดูใบเสร็จ -->
+    <div id="modal-root" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+        <div id="modal-content" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl border border-slate-200"></div>
+    </div>
+
+    <!-- โครงสร้างหลักของแอป -->
+    <div id="app-shell" class="flex min-h-screen flex-col lg:flex-row">
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-72 -translate-x-full transform bg-navy-800 text-white shadow-xl transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 flex flex-col">
+            <!-- Header โลโก้ชมรม -->
+            <div class="border-b border-navy-700 bg-navy-900 p-5">
+                <div class="flex items-center gap-3">
+                    <div id="sidebar-logo-wrap" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gold-500 text-navy-900 font-bold text-xl shadow-md overflow-hidden border-2 border-gold-400">
+                        <!-- แสดงโลโก้หรือไอคอนเริ่มต้น -->
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="truncate text-sm font-bold text-gold-400 leading-tight">ระบบบริหารเงินฌาปนกิจ</h1>
+                        <p id="sidebar-club-name" class="text-xs text-slate-200 leading-snug mt-0.5 line-clamp-2">ชมรมข้าราชการบำเหน็จบำนาญ และผู้สูงอายุอำเภอราษีไศล</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- เมนูทั้ง 10 เมนู -->
+            <nav class="flex-1 overflow-y-auto p-3 space-y-1" id="nav-menu">
+                <!-- เติมด้วย JS -->
+            </nav>
+
+            <!-- ข้อมูลท้าย Sidebar -->
+            <div class="border-t border-navy-700 bg-navy-900/60 p-4 text-xs text-slate-300">
+                <div class="flex items-center justify-between">
+                    <span>โหมดการทำงาน:</span>
+                    <span class="rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-300 font-medium">ออฟไลน์ (Local)</span>
+                </div>
+                <p class="mt-1.5 text-slate-400">ปีงบประมาณ/พ.ศ.: <strong id="sidebar-year" class="text-gold-400">2569</strong></p>
+            </div>
+        </aside>
+
+        <!-- พื้นหลังดำเมื่อเปิด Sidebar บนมือถือ -->
+        <div id="sidebar-backdrop" class="fixed inset-0 z-20 hidden bg-slate-900/40 lg:hidden" onclick="toggleSidebar(false)"></div>
+
+        <!-- Main Content Area -->
+        <div class="flex flex-1 flex-col min-w-0">
+            <!-- Top Bar -->
+            <header class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 shadow-xs lg:px-8">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleSidebar(true)" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" title="เปิดเมนู">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+                    <div class="min-w-0">
+                        <h2 id="page-title" class="truncate text-lg sm:text-xl font-bold text-navy-800">หน้าหลัก / ภาพรวมการดำเนินงาน</h2>
+                        <p id="page-subtitle" class="hidden sm:block truncate text-xs text-slate-500">ชมรมข้าราชการบำเหน็จบำนาญ และผู้สูงอายุอำเภอราษีไศล</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="header-date" class="hidden md:inline-block rounded-lg bg-navy-50 px-3 py-1.5 text-xs font-medium text-navy-800 border border-navy-100"></span>
+                    <button onclick="navigateTo('payment')" class="rounded-lg bg-gold-500 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-gold-600 transition flex items-center gap-1.5">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <span>รับชำระเงิน</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dynamic View Container -->
+            <main id="main-content" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+                <!-- เนื้อหาแต่ละหน้าจะถูก Render ที่นี่ -->
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. ค่าคงที่และข้อมูลเริ่มต้น (Constants & Initial Mock Data)
+        // =====================================================================
+        const STORAGE_KEY = 'rasi_cremation_db_v2';
+
+        const THAI_MONTHS = [
+            'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+            'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+        ];
+
+        const SUBDISTRICTS = [
+            'เมืองคง', 'หนองแค', 'จิกสังข์ทอง', 'ดู่', 'ส้มป่อย',
+            'สร้างปี่', 'หนองอึ่ง', 'หนองหมี', 'ด่าน', 'หนองบัวดง',
+            'ไผ่', 'คลีกลิ้ง', 'บัวหุ่ง', 'โจดม่วง', 'หว้านคำ'
+        ];
+
+        const DISTRICTS = [
+            'ราษีไศล', 'เมืองศรีสะเกษ', 'กันทรารมย์', 'กันทรลักษ์', 'ขุขันธ์',
+            'ไพรบึง', 'ปรางค์กู่', 'ขุนหาญ', 'อุทุมพรพิสัย', 'ยางชุมน้อย',
+            'วังหิน', 'ภูสิงห์', 'ศิลาลาด', 'โพธิ์ศรีสุวรรณ', 'ศิลาลาด',
+            'บึงบูรพ์', 'ห้วยทับทัน', 'โนนคูณ', 'ศรีรัตนะ', 'น้ำเกลี้ยง',
+            'เบญจลักษณ์', 'พยุห์'
+        ];
+
+        const MENU_ITEMS = [
+            { id: 'dashboard', label: '1. หน้าหลัก / Dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
+            { id: 'members', label: '2. ทะเบียนสมาชิก', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
+            { id: 'deceased', label: '3. ทะเบียนผู้เสียชีวิต', icon: 'M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+            { id: 'rounds', label: '4. รอบเรียกเก็บประจำเดือน', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+            { id: 'payment', label: '5. รับชำระเงินสมาชิก', icon: 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z' },
+            { id: 'receipts', label: '6. ใบเสร็จรับเงิน', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
+            { id: 'remittance', label: '7. แบบฟอร์มนำส่งเงินประจำเดือน', icon: 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
+            { id: 'reports', label: '8. รายงานและสรุปยอด', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
+            { id: 'settings', label: '9. ตั้งค่าโปรแกรม', icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z' },
+            { id: 'backup', label: '10. สำรองและกู้คืนข้อมูล', icon: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12' },
+        ];
+
+        function createMockData() {
+            const members = [
+                { id: 'M001', memberNo: '6325', name: 'นายบัวลี พงษ์สำราญ', address: '12 หมู่ 1', subdistrict: 'เมืองคง', district: 'ราษีไศล', joinDate: '2020-01-15', status: 'ปกติ' },
+                { id: 'M002', memberNo: 'RS-002', name: 'นางสมหญิง รักษ์ไทย', address: '45 หมู่ 2', subdistrict: 'เมืองคง', district: 'ราษีไศล', joinDate: '2020-02-10', status: 'ปกติ' },
+                { id: 'M003', memberNo: 'RS-003', name: 'นายประเสริฐ ศรีสุข', address: '89 หมู่ 3', subdistrict: 'หนองแค', district: 'ราษีไศล', joinDate: '2020-03-05', status: 'ปกติ' },
+                { id: 'M004', memberNo: 'RS-004', name: 'นางสาววิไลพร บุญมี', address: '102 หมู่ 4', subdistrict: 'จิกสังข์ทอง', district: 'ราษีไศล', joinDate: '2020-04-12', status: 'ปกติ' },
+                { id: 'M005', memberNo: 'RS-005', name: 'นายบุญช่วย มั่นคง', address: '55 หมู่ 5', subdistrict: 'ดู่', district: 'ราษีไศล', joinDate: '2020-05-20', status: 'ปกติ' },
+                { id: 'M006', memberNo: 'RS-006', name: 'นางทองใบ แสงจันทร์', address: '77 หมู่ 6', subdistrict: 'ส้มป่อย', district: 'ราษีไศล', joinDate: '2020-06-18', status: 'ปกติ' },
+                { id: 'M007', memberNo: 'RS-007', name: 'นายคำมูล พรมมา', address: '23 หมู่ 1', subdistrict: 'หนองแค', district: 'ราษีไศล', joinDate: '2021-01-10', status: 'ปกติ' },
+                { id: 'M008', memberNo: 'RS-008', name: 'นางบัวผัน โพธิ์งาม', address: '34 หมู่ 2', subdistrict: 'จิกสังข์ทอง', district: 'ราษีไศล', joinDate: '2021-02-14', status: 'ปกติ' },
+                { id: 'M009', memberNo: 'RS-009', name: 'นายสุวิทย์ แก้วตา', address: '61 หมู่ 7', subdistrict: 'ดู่', district: 'ราษีไศล', joinDate: '2021-03-22', status: 'ปกติ' },
+                { id: 'M010', memberNo: 'RS-010', name: 'นางจันทร์เพ็ญ ศรีใส', address: '98 หมู่ 4', subdistrict: 'ส้มป่อย', district: 'ราษีไศล', joinDate: '2021-05-01', status: 'ปกติ' },
+                { id: 'M011', memberNo: 'RS-011', name: 'นายวีระชัย ทองดี', address: '15 หมู่ 8', subdistrict: 'เมืองคง', district: 'ราษีไศล', joinDate: '2021-07-09', status: 'ปกติ' },
+                { id: 'M012', memberNo: 'RS-012', name: 'นางมาลี วงศ์สวรรค์', address: '42 หมู่ 3', subdistrict: 'หนองแค', district: 'ราษีไศล', joinDate: '2021-09-11', status: 'ปกติ' },
+                { id: 'M013', memberNo: 'RS-013', name: 'นายอดุลย์ นามวงศ์', address: '111 หมู่ 5', subdistrict: 'จิกสังข์ทอง', district: 'ราษีไศล', joinDate: '2022-01-25', status: 'ปกติ' },
+                { id: 'M014', memberNo: 'RS-014', name: 'นางสายใจ คำดี', address: '68 หมู่ 2', subdistrict: 'ดู่', district: 'ราษีไศล', joinDate: '2022-03-30', status: 'ปกติ' },
+                { id: 'M015', memberNo: 'RS-015', name: 'นายสมศักดิ์ ศรีราษี', address: '9 หมู่ 1', subdistrict: 'ส้มป่อย', district: 'ราษีไศล', joinDate: '2022-06-15', status: 'ปกติ' },
+                { id: 'M016', memberNo: '1885', name: 'นางพิมพา บุตศรี', address: '11 หมู่ 1', subdistrict: 'จิกสังข์ทอง', district: 'ราษีไศล', joinDate: '2022-07-01', status: 'ปกติ' },
+                { id: 'M017', memberNo: '304', name: 'นางทุมมี บุญตา', address: '12 หมู่ 1', subdistrict: 'จิกสังข์ทอง', district: 'ราษีไศล', joinDate: '2022-07-02', status: 'ปกติ' },
+                { id: 'M018', memberNo: '455', name: 'นายเดือน อุประ', address: '13 หมู่ 2', subdistrict: 'จิกสังข์ทอง', district: 'ราษีไศล', joinDate: '2022-07-03', status: 'ปกติ' },
+                { id: 'M019', memberNo: '456', name: 'นางภา อุประ', address: '13 หมู่ 2', subdistrict: 'จิกสังข์ทอง', district: 'ราษีไศล', joinDate: '2022-07-04', status: 'ปกติ' },
+                { id: 'M020', memberNo: '459', name: 'นายทองเจือ สมพร', address: '14 หมู่ 3', subdistrict: 'จิกสังข์ทอง', district: 'ราษีไศล', joinDate: '2022-07-05', status: 'ปกติ' },
+                { id: 'M021', memberNo: '460', name: 'นางพลอย สมพร', address: '14 หมู่ 3', subdistrict: 'จิกสังข์ทอง', district: 'ราษีไศล', joinDate: '2022-07-06', status: 'ปกติ' },
+                { id: 'M022', memberNo: '530', name: 'นายวิบูลย์ บุทศรี', address: '15 หมู่ 4', subdistrict: 'จิกสังข์ทอง', district: 'ราษีไศล', joinDate: '2022-07-07', status: 'ปกติ' },
+                { id: 'M023', memberNo: '2548', name: 'นายวิเชียร กิ่งแก้ว', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M024', memberNo: '3772', name: 'นางโสรดา กิ่งแก้ว', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M025', memberNo: '4523', name: 'นางทองสุข การุณ', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M026', memberNo: '4741', name: 'นายสุพิช สมคะเนย์', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M027', memberNo: '4742', name: 'นางศิริพร สมคะเนย์', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M028', memberNo: '4847', name: 'นางนงลักษณ์ สุตะพันธ์', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M029', memberNo: '4900', name: 'นายจันดี รัตนะวัน', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M030', memberNo: '4901', name: 'นางคำภา รัตนะวัน', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M031', memberNo: '5065', name: 'นายบัวไข ภูมลา', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M032', memberNo: '5081', name: 'นายฉัตรเทพ กาหลง', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M033', memberNo: '5082', name: 'นางทิตยาภรณ์ กาหลง', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M034', memberNo: '5083', name: 'นางสาวปิยะรัตน์ กิ่งแก้ว', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M035', memberNo: '5091', name: 'นางบุญช่วย ทองตัน', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M036', memberNo: '5092', name: 'นางฉวี การะเกษ', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M037', memberNo: '5093', name: 'นางหนูแดง ศิริรจน์', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M038', memberNo: '5106', name: 'นายเจษฎา กิ่งแก้ว', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M039', memberNo: '5157', name: 'นางสำอางค์ สุดใจ', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M040', memberNo: '5208', name: 'นางผ่องศรี สุโพธิ์', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M041', memberNo: '5211', name: 'นายพุทธวิญ สุดใจ', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M042', memberNo: '5221', name: 'นายทวี พรหมศร', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M043', memberNo: '5295', name: 'นายอภิสิทธิ์ อำนวย', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M044', memberNo: '5296', name: 'นางสุจิตรา อำนวย', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M045', memberNo: '5310', name: 'นายแสนพล วรโคตร', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M046', memberNo: '5311', name: 'นางพิกุล วรโคตร', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M047', memberNo: '5437', name: 'นางทองใส สุดใจ', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M048', memberNo: '5470', name: 'นางสำรวย จำปี', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M049', memberNo: '5725', name: 'นางทองขัน รัตนวัน', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M050', memberNo: '5808', name: 'นางนงลักษณ์ บุดจินดา', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M051', memberNo: '4513', name: 'นางปทุมมา ภูมลา', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M052', memberNo: '4193', name: 'นางปิ่นทอง การะเกษ', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M053', memberNo: '4194', name: 'นางทองดี คำเอี่ยม', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M054', memberNo: '4736', name: 'นายสนอง คำเอี่ยม', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M055', memberNo: '4737', name: 'นายไสว ทองตัน', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M056', memberNo: '5750', name: 'นางบุญชู นามวงษ์', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M057', memberNo: '6115', name: 'นางรงรัก พวงแก้ว', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M058', memberNo: '6116', name: 'นางบุญโฮม วรโพด', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M059', memberNo: '6117', name: 'นางบัวลอย กาหลง', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M060', memberNo: '6118', name: 'นาบวิเชียร กาหลง', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M061', memberNo: '6119', name: 'นางกิตติยา สมคะเน', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M062', memberNo: '6133', name: 'นางวรานุช สายเมือง', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M063', memberNo: '6134', name: 'นางรัศมิ์กัลฑภา คำเคน', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M064', memberNo: '6135', name: 'พระภูชิษษกร ทองมา', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M065', memberNo: '6136', name: 'น.ส.มะลิวรรณ ทองตัน', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M066', memberNo: '6143', name: 'นายประมวล จันดาศรี', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M067', memberNo: '6144', name: 'นางประนอม รัตนวัน', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M068', memberNo: '6145', name: 'นางสมศรี ปัญจะแก้ว', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M069', memberNo: '6146', name: 'นางพวงทิพย์ รัตนวัน', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M070', memberNo: '6147', name: 'นายอนุรักษ์ รัตนวัน', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M071', memberNo: '6161', name: 'นางอนงค์ คัสจันทร์', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M072', memberNo: '6162', name: 'นางธนภรณ์ อรรคบุตร', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M073', memberNo: '6211', name: 'นายน้อย มณีวงษ์', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M074', memberNo: '6231', name: 'นายบุญส่ง นาชัยคำ', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M075', memberNo: '6241', name: 'นายดาวประกาย รัตนวัน', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M076', memberNo: '6242', name: 'นายกนธีร์ สายชมภู', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M077', memberNo: '6253', name: 'นางสาวธิดารัตน์ สมคะเนย์', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M078', memberNo: '6265', name: 'นายอภินันท์ แจ่มศรี', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+                { id: 'M079', memberNo: '3219', name: 'นางอุไร รัตนวัน', address: '-', subdistrict: 'สร้างปี่', district: 'ราษีไศล', joinDate: '2023-01-01', status: 'ปกติ' },
+            ];
+
+            const deceased = [
+                { id: 'D001', seqOrder: '1', deathYearBE: 2569, seqNo: '1/69', memberNo: '1812', name: 'นายบุญ บุตศรี', address: '-', subdistrict: 'โจดม่วง', district: 'ราษีไศล', deathDate: '2026-01-05', roundId: '2569-01' },
+                { id: 'D002', seqOrder: '2', deathYearBE: 2569, seqNo: '2/69', memberNo: '853', name: 'นางไสว สังวร', address: '-', subdistrict: 'จิกสังข์ทอง', district: 'ราษีไศล', deathDate: '2026-01-08', roundId: '2569-01' },
+                { id: 'D003', seqOrder: '3', deathYearBE: 2569, seqNo: '3/69', memberNo: '367', name: 'นายโฮม สุภาพ', address: '-', subdistrict: 'โจดม่วง', district: 'ราษีไศล', deathDate: '2026-01-11', roundId: '2569-01' },
+                { id: 'D004', seqOrder: '4', deathYearBE: 2569, seqNo: '4/69', memberNo: '3847', name: 'นายพินิจ โสภาสพ', address: '-', subdistrict: 'ส้มป่อย', district: 'ราษีไศล', deathDate: '2026-01-14', roundId: '2569-01' },
+                { id: 'D005', seqOrder: '5', deathYearBE: 2569, seqNo: '5/69', memberNo: '950', name: 'นายอภิชิต การุญ', address: '-', subdistrict: 'หว้านคำ', district: 'ราษีไศล', deathDate: '2026-01-17', roundId: '2569-01' },
+                { id: 'D006', seqOrder: '6', deathYearBE: 2569, seqNo: '6/69', memberNo: '3505', name: 'นายหนูเทียบ สุภาพ', address: '-', subdistrict: 'ดู่', district: 'ราษีไศล', deathDate: '2026-01-20', roundId: '2569-01' },
+                { id: 'D007', seqOrder: '7', deathYearBE: 2569, seqNo: '7/69', memberNo: '3365', name: 'นายธงชัย หงษ์อินทร์', address: '-', subdistrict: 'ส้มป่อย', district: 'ราษีไศล', deathDate: '2026-01-23', roundId: '2569-01' },
+                { id: 'D008', seqOrder: '8', deathYearBE: 2569, seqNo: '8/69', memberNo: '2403', name: 'นายเรืองฤทธิ์ ทองสาย', address: '-', subdistrict: 'เมืองคง', district: 'ราษีไศล', deathDate: '2026-01-25', roundId: '2569-01' },
+            ];
+
+            const rounds = [
+                {
+                    id: '2569-01',
+                    month: 1,
+                    yearBE: 2569,
+                    ratePerPerson: 50,
+                    deceasedIds: deceased.map(d => d.id),
+                    totalPerMember: 400,
+                    status: 'เปิดรับชำระ',
+                    createdAt: '2026-01-26'
+                }
+            ];
+
+            const allDIds = deceased.map(d => d.id);
+            const payments = [
+                { id: 'P001', roundId: '2569-01', memberId: 'M001', memberNo: '6325', memberName: 'นายบัวลี พงษ์สำราญ', memberAddress: '12 หมู่ 1 ต.เมืองคง อ.ราษีไศล', deceasedIds: allDIds, ratePerPerson: 50, totalAmount: 400, payDate: '2026-01-30', receiptBook: '82', receiptNo: '407', receiverName: 'นางดอกรัก โสดชัย' },
+                { id: 'P002', roundId: '2569-01', memberId: 'M002', memberNo: 'RS-002', memberName: 'นางสมหญิง รักษ์ไทย', memberAddress: '45 หมู่ 2 ต.เมืองคง อ.ราษีไศล', deceasedIds: allDIds, ratePerPerson: 50, totalAmount: 400, payDate: '2026-01-30', receiptBook: '82', receiptNo: '408', receiverName: 'นางดอกรัก โสดชัย' },
+                { id: 'P003', roundId: '2569-01', memberId: 'M003', memberNo: 'RS-003', memberName: 'นายประเสริฐ ศรีสุข', memberAddress: '89 หมู่ 3 ต.หนองแค อ.ราษีไศล', deceasedIds: allDIds, ratePerPerson: 50, totalAmount: 400, payDate: '2026-01-30', receiptBook: '82', receiptNo: '409', receiverName: 'นางดอกรัก โสดชัย' },
+                { id: 'P004', roundId: '2569-01', memberId: 'M004', memberNo: 'RS-004', memberName: 'นางสาววิไลพร บุญมี', memberAddress: '102 หมู่ 4 ต.จิกสังข์ทอง อ.ราษีไศล', deceasedIds: allDIds, ratePerPerson: 50, totalAmount: 400, payDate: '2026-01-30', receiptBook: '82', receiptNo: '410', receiverName: 'นางดอกรัก โสดชัย' },
+                { id: 'P005', roundId: '2569-01', memberId: 'M005', memberNo: 'RS-005', memberName: 'นายบุญช่วย มั่นคง', memberAddress: '55 หมู่ 5 ต.ดู่ อ.ราษีไศล', deceasedIds: allDIds, ratePerPerson: 50, totalAmount: 400, payDate: '2026-01-30', receiptBook: '82', receiptNo: '411', receiverName: 'นางดอกรัก โสดชัย' },
+                { id: 'P006', roundId: '2569-01', memberId: 'M006', memberNo: 'RS-006', memberName: 'นางทองใบ แสงจันทร์', memberAddress: '77 หมู่ 6 ต.ส้มป่อย อ.ราษีไศล', deceasedIds: allDIds, ratePerPerson: 50, totalAmount: 400, payDate: '2026-01-30', receiptBook: '82', receiptNo: '412', receiverName: 'นางดอกรัก โสดชัย' },
+                { id: 'P007', roundId: '2569-01', memberId: 'M007', memberNo: 'RS-007', memberName: 'นายคำมูล พรมมา', memberAddress: '23 หมู่ 1 ต.หนองแค อ.ราษีไศล', deceasedIds: allDIds, ratePerPerson: 50, totalAmount: 400, payDate: '2026-01-30', receiptBook: '82', receiptNo: '413', receiverName: 'นางดอกรัก โสดชัย' },
+                { id: 'P008', roundId: '2569-01', memberId: 'M008', memberNo: 'RS-008', memberName: 'นางบัวผัน โพธิ์งาม', memberAddress: '34 หมู่ 2 ต.จิกสังข์ทอง อ.ราษีไศล', deceasedIds: allDIds, ratePerPerson: 50, totalAmount: 400, payDate: '2026-01-30', receiptBook: '82', receiptNo: '414', receiverName: 'นางดอกรัก โสดชัย' },
+            ];
+
+            return {
+                settings: {
+                    clubName: 'ชมรมข้าราชการบำเหน็จบำนาญ และผู้สูงอายุอำเภอราษีไศล',
+                    logoBase64: '',
+                    ratePerDeceased: 50,
+                    monthlyFee: 400,
+                    receiptBook: '82',
+                    nextReceiptNo: 415,
+                    receiverName: 'นางดอกรัก โสดชัย',
+                    treasurerName: 'นายอรุณ คงสุข',
+                    deductionPercent: 10,
+                    currentYearBE: 2569,
+                    lastBackupAt: null
+                },
+                members,
+                deceased,
+                rounds,
+                payments
+            };
+        }
+
+        // =====================================================================
+        // 2. State Management & Persistence
+        // =====================================================================
+        let db = loadDatabase();
+        let currentPage = 'dashboard';
+        let selectedRoundId = '2569-01';
+        let selectedPaymentMemberId = null;
+
+        function loadDatabase() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.settings && Array.isArray(parsed.members)) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.error('Error loading DB:', e);
+            }
+            const mock = createMockData();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(mock));
+            return mock;
+        }
+
+        function saveDatabase() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            } catch (e) {
+                showToast('เกิดข้อผิดพลาดในการบันทึกข้อมูล (พื้นที่เต็มหรือถูกจำกัด)', 'error');
+            }
+        }
+
+        // =====================================================================
+        // 3. Helper Functions (Thai Baht Text, Date Formatting, CSV Export)
+        // =====================================================================
+        function formatNumber(n) {
+            return Number(n || 0).toLocaleString('th-TH');
+        }
+
+        function formatThaiDate(dateStr) {
+            if (!dateStr) return '-';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            return `${d.getDate()} ${THAI_MONTHS[d.getMonth()]} ${d.getFullYear() + 543}`;
+        }
+
+        function formatRoundLabel(round) {
+            if (!round) return '-';
+            return `${THAI_MONTHS[round.month - 1]} พ.ศ. ${round.yearBE}`;
+        }
+
+        function padZero(num, len = 4) {
+            return String(num).padStart(len, '0');
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getYearBEFromDate(dateStr) {
+            if (!dateStr) return db.settings.currentYearBE || 2569;
+            const parts = parseISODateParts(dateStr);
+            if (parts) return parts.yearBE;
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return db.settings.currentYearBE || 2569;
+            return d.getFullYear() + 543;
+        }
+
+        function parseISODateParts(dateStr) {
+            if (!dateStr) return null;
+            const match = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (!match) return null;
+            const yearAD = Number(match[1]);
+            const month = Number(match[2]);
+            const day = Number(match[3]);
+            return { yearAD, yearBE: yearAD + 543, month, day };
+        }
+
+        function buildISODateFromBE(day, month, yearBE) {
+            const yBE = Number(yearBE) || (db.settings.currentYearBE || 2569);
+            const m = Math.min(12, Math.max(1, Number(month) || 1));
+            const maxDay = new Date(yBE - 543, m, 0).getDate();
+            const d = Math.min(maxDay, Math.max(1, Number(day) || 1));
+            return `${yBE - 543}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+
+        function formatDeceasedSeqLabel(seqOrder, deathYearBE, fallbackSeqNo = '') {
+            const orderClean = String(seqOrder ?? '').trim();
+            const yearShort = deathYearBE ? String(deathYearBE).slice(-2) : '';
+            if (orderClean && yearShort) return `${orderClean}/${yearShort}`;
+            if (orderClean) return orderClean;
+            return fallbackSeqNo || '-';
+        }
+
+        function numberToThaiBaht(number) {
+            const num = Math.floor(Number(number) || 0);
+            if (num === 0) return 'ศูนย์บาทถ้วน';
+            const txtNum = ['', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+            const txtDigit = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน', 'ล้าน'];
+            const s = String(num);
+            let result = '';
+            const len = s.length;
+            for (let i = 0; i < len; i++) {
+                const n = parseInt(s[i], 10);
+                const pos = len - i - 1;
+                if (n !== 0) {
+                    if (pos === 0 && n === 1 && len > 1 && s[len - 2] !== '0') {
+                        result += 'เอ็ด';
+                    } else if (pos === 1 && n === 2) {
+                        result += 'ยี่สิบ';
+                    } else if (pos === 1 && n === 1) {
+                        result += 'สิบ';
+                    } else {
+                        result += txtNum[n] + txtDigit[pos % 6];
+                    }
+                }
+                if (pos > 0 && pos % 6 === 0) result += 'ล้าน';
+            }
+            return result + 'บาทถ้วน';
+        }
+
+        function getTodayISO() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-navy-800 text-white',
+                warning: 'bg-amber-500 text-white'
+            };
+            el.className = `rounded-xl px-4 py-3 shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+            el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(8px)';
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        function openModal(html, maxWidthClass = 'max-w-2xl') {
+            const root = document.getElementById('modal-root');
+            const content = document.getElementById('modal-content');
+            content.className = `w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl border border-slate-200`;
+            content.innerHTML = html;
+            root.classList.remove('hidden');
+            root.classList.add('flex');
+        }
+
+        function closeModal() {
+            const root = document.getElementById('modal-root');
+            root.classList.add('hidden');
+            root.classList.remove('flex');
+        }
+
+        function exportToCSV(filename, headers, rows) {
+            const csvLines = [];
+            const escapeCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+            csvLines.push(headers.map(escapeCell).join(','));
+            rows.forEach(r => csvLines.push(r.map(escapeCell).join(',')));
+            const bom = '\uFEFF';
+            const blob = new Blob([bom + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`ส่งออกไฟล์ ${filename} เรียบร้อยแล้ว`);
+        }
+
+        function triggerPrint(htmlContent, pageSize = 'A5 portrait', margin = '8mm') {
+            const pageStyle = document.getElementById('dynamic-page-style');
+            if (pageStyle) {
+                pageStyle.innerHTML = `@page { size: ${pageSize}; margin: ${margin}; }`;
+            }
+            const area = document.getElementById('print-area');
+            area.innerHTML = htmlContent;
+            setTimeout(() => {
+                window.print();
+            }, 150);
+        }
+
+        // =====================================================================
+        // 4. Navigation & Layout
+        // =====================================================================
+        function toggleSidebar(show) {
+            const sb = document.getElementById('sidebar');
+            const bd = document.getElementById('sidebar-backdrop');
+            if (show) {
+                sb.classList.remove('-translate-x-full');
+                bd.classList.remove('hidden');
+            } else {
+                sb.classList.add('-translate-x-full');
+                bd.classList.add('hidden');
+            }
+        }
+
+        function renderShellHeader() {
+            const logoWrap = document.getElementById('sidebar-logo-wrap');
+            if (db.settings.logoBase64) {
+                logoWrap.innerHTML = `<img src="${db.settings.logoBase64}" alt="โลโก้" class="h-full w-full object-contain bg-white">`;
+            } else {
+                logoWrap.innerHTML = `รศ`;
+            }
+            document.getElementById('sidebar-club-name').textContent = db.settings.clubName;
+            document.getElementById('page-subtitle').textContent = db.settings.clubName;
+            document.getElementById('sidebar-year').textContent = db.settings.currentYearBE;
+            document.getElementById('header-date').textContent = `วันที่ ${formatThaiDate(getTodayISO())}`;
+
+            const nav = document.getElementById('nav-menu');
+            nav.innerHTML = MENU_ITEMS.map(item => {
+                const active = item.id === currentPage;
+                return `
+                    <button onclick="navigateTo('${item.id}')" class="w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition ${
+                        active
+                            ? 'bg-gold-500 text-navy-900 shadow-sm font-bold'
+                            : 'text-slate-200 hover:bg-navy-700 hover:text-white'
+                    }">
+                        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="${item.icon}"/>
+                        </svg>
+                        <span class="truncate">${item.label}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function navigateTo(pageId) {
+            currentPage = pageId;
+            toggleSidebar(false);
+            const item = MENU_ITEMS.find(m => m.id === pageId);
+            document.getElementById('page-title').textContent = item ? item.label : 'หน้าหลัก';
+            renderShellHeader();
+
+            if (db.rounds.length > 0 && !db.rounds.some(r => r.id === selectedRoundId)) {
+                selectedRoundId = db.rounds[db.rounds.length - 1].id;
+            }
+
+            switch (pageId) {
+                case 'dashboard': renderDashboard(); break;
+                case 'members': renderMembers(); break;
+                case 'deceased': renderDeceased(); break;
+                case 'rounds': renderRounds(); break;
+                case 'payment': renderPayment(); break;
+                case 'receipts': renderReceipts(); break;
+                case 'remittance': renderRemittance(); break;
+                case 'reports': renderReports(); break;
+                case 'settings': renderSettings(); break;
+                case 'backup': renderBackup(); break;
+                default: renderDashboard();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // =====================================================================
+        // 5. หน้า 1: Dashboard
+        // =====================================================================
+        function renderDashboard() {
+            const container = document.getElementById('main-content');
+            const activeMembers = db.members.filter(m => m.status === 'ปกติ');
+            const round = db.rounds.find(r => r.id === selectedRoundId) || db.rounds[0];
+
+            let paidCount = 0;
+            let unpaidCount = activeMembers.length;
+            let deceasedCount = 0;
+            let expectedTotal = 0;
+            let actualTotal = 0;
+            let roundPayments = [];
+
+            if (round) {
+                roundPayments = db.payments.filter(p => p.roundId === round.id);
+                const paidMemberIds = new Set(roundPayments.map(p => p.memberId));
+                paidCount = activeMembers.filter(m => paidMemberIds.has(m.id)).length;
+                unpaidCount = Math.max(0, activeMembers.length - paidCount);
+                deceasedCount = round.deceasedIds.length;
+                expectedTotal = activeMembers.length * (round.totalPerMember || (deceasedCount * round.ratePerPerson));
+                actualTotal = roundPayments.reduce((sum, p) => sum + Number(p.totalAmount || 0), 0);
+            }
+
+            const percent = expectedTotal > 0 ? Math.min(100, Math.round((actualTotal / expectedTotal) * 100)) : 0;
+            const recentPayments = [...roundPayments].reverse().slice(0, 6);
+
+            container.innerHTML = `
+                <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl bg-white p-4 shadow-xs border border-slate-200">
+                    <div>
+                        <h3 class="text-base font-bold text-navy-800">ภาพรวมการดำเนินงานประจำเดือน</h3>
+                        <p class="text-sm text-slate-500">เลือกเดือน/ปี พ.ศ. เพื่อดูสรุปยอดการจัดเก็บเงินฌาปนกิจ</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="text-sm font-medium text-slate-600">รอบจัดเก็บ:</label>
+                        <select onchange="selectedRoundId=this.value; renderDashboard();" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold text-navy-800 focus:border-navy-700 focus:outline-none">
+                            ${db.rounds.length === 0
+                                ? '<option value="">ยังไม่มีรอบจัดเก็บ</option>'
+                                : db.rounds.map(r => `<option value="${r.id}" ${r.id === (round && round.id) ? 'selected' : ''}>${formatRoundLabel(r)}</option>`).join('')
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+                    <div class="rounded-2xl bg-white p-5 shadow-xs border border-slate-200 border-t-4 border-t-navy-700">
+                        <p class="text-sm font-medium text-slate-500">สมาชิกทั้งหมด (ปกติ)</p>
+                        <p class="mt-2 text-3xl font-bold text-navy-800">${formatNumber(activeMembers.length)} <span class="text-sm font-normal text-slate-500">คน</span></p>
+                    </div>
+                    <div class="rounded-2xl bg-white p-5 shadow-xs border border-slate-200 border-t-4 border-t-emerald-500">
+                        <p class="text-sm font-medium text-slate-500">ชำระเงินแล้ว</p>
+                        <p class="mt-2 text-3xl font-bold text-emerald-600">${formatNumber(paidCount)} <span class="text-sm font-normal text-slate-500">คน</span></p>
+                    </div>
+                    <div class="rounded-2xl bg-white p-5 shadow-xs border border-slate-200 border-t-4 border-t-rose-500">
+                        <p class="text-sm font-medium text-slate-500">ค้างชำระ</p>
+                        <p class="mt-2 text-3xl font-bold text-rose-600">${formatNumber(unpaidCount)} <span class="text-sm font-normal text-slate-500">คน</span></p>
+                    </div>
+                    <div class="rounded-2xl bg-white p-5 shadow-xs border border-slate-200 border-t-4 border-t-amber-500">
+                        <p class="text-sm font-medium text-slate-500">ผู้เสียชีวิตประจำเดือน</p>
+                        <p class="mt-2 text-3xl font-bold text-amber-600">${formatNumber(deceasedCount)} <span class="text-sm font-normal text-slate-500">ราย</span></p>
+                    </div>
+                    <div class="rounded-2xl bg-navy-800 p-5 shadow-xs text-white border-t-4 border-t-gold-400">
+                        <p class="text-sm text-slate-300">ยอดรับเงินจริง / เป้าหมาย</p>
+                        <p class="mt-2 text-2xl font-bold text-gold-400">${formatNumber(actualTotal)} <span class="text-xs font-normal text-slate-300">บาท</span></p>
+                        <p class="mt-1 text-xs text-slate-300">คาดการณ์: ${formatNumber(expectedTotal)} บาท</p>
+                    </div>
+                </div>
+
+                <div class="mb-6 rounded-2xl bg-white p-6 shadow-xs border border-slate-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h4 class="text-base font-bold text-navy-800">ความคืบหน้าการจัดเก็บเงิน ${round ? formatRoundLabel(round) : ''}</h4>
+                            <p class="text-sm text-slate-500">เรียกเก็บคนละ ${round ? formatNumber(round.totalPerMember) : 0} บาท (รายละ ${round ? round.ratePerPerson : 0} บาท × ${deceasedCount} ราย)</p>
+                        </div>
+                        <span class="rounded-full bg-navy-50 px-4 py-1.5 text-lg font-bold text-navy-800 border border-navy-100">${percent}%</span>
+                    </div>
+                    <div class="h-5 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div class="h-full rounded-full bg-gradient-to-r from-navy-700 to-gold-500 transition-all duration-500" style="width: ${percent}%"></div>
+                    </div>
+                    <div class="mt-3 flex flex-wrap justify-between text-xs text-slate-500 gap-2">
+                        <span>เก็บได้แล้ว ${formatNumber(actualTotal)} บาท (${paidCount} คน)</span>
+                        <span>คงเหลือคาดการณ์ ${formatNumber(Math.max(0, expectedTotal - actualTotal))} บาท (${unpaidCount} คน)</span>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl bg-white shadow-xs border border-slate-200 overflow-hidden">
+                    <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+                        <h4 class="text-base font-bold text-navy-800">รายการรับชำระเงินล่าสุด</h4>
+                        <button onclick="navigateTo('receipts')" class="text-sm font-semibold text-navy-700 hover:text-gold-600">ดูใบเสร็จทั้งหมด →</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-600">
+                                <tr>
+                                    <th class="px-4 py-3 font-semibold">เลขที่ใบเสร็จ</th>
+                                    <th class="px-4 py-3 font-semibold">วันที่ชำระ</th>
+                                    <th class="px-4 py-3 font-semibold">เลขที่สมาชิก</th>
+                                    <th class="px-4 py-3 font-semibold">ชื่อ-นามสกุล</th>
+                                    <th class="px-4 py-3 font-semibold text-right">จำนวนเงิน</th>
+                                    <th class="px-4 py-3 font-semibold text-center">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${recentPayments.length === 0
+                                    ? `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">ยังไม่มีรายการรับชำระในรอบนี้</td></tr>`
+                                    : recentPayments.map(p => `
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="px-4 py-3 font-semibold text-navy-800">เล่ม ${p.receiptBook}/${p.receiptNo}</td>
+                                            <td class="px-4 py-3 text-slate-600">${formatThaiDate(p.payDate)}</td>
+                                            <td class="px-4 py-3">${escapeHtml(p.memberNo)}</td>
+                                            <td class="px-4 py-3 font-medium">${escapeHtml(p.memberName)}</td>
+                                            <td class="px-4 py-3 text-right font-bold text-emerald-600">${formatNumber(p.totalAmount)} บาท</td>
+                                            <td class="px-4 py-3 text-center">
+                                                <button onclick="previewAndPrintReceipt('${p.id}')" class="rounded-lg bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-800 hover:bg-navy-100">พิมพ์ใบเสร็จ</button>
+                                            </td>
+                                        </tr>
+                                    `).join('')
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =====================================================================
+        // 6. หน้า 2: ทะเบียนสมาชิก
+        // =====================================================================
+        let memberSearchQuery = '';
+        function renderMembers() {
+            const container = document.getElementById('main-content');
+            container.innerHTML = `
+                <div class="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-xs border border-slate-200">
+                    <div class="relative flex-1 max-w-md">
+                        <input type="text" value="${escapeHtml(memberSearchQuery)}" oninput="memberSearchQuery=this.value; renderMembersTable();"
+                            placeholder="ค้นหาเลขที่สมาชิก, ชื่อ-นามสกุล หรือตำบล..."
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-4 py-2.5 text-sm focus:border-navy-700 focus:bg-white focus:outline-none">
+                        <svg class="absolute left-3 top-3 h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="printMembersList()" class="rounded-xl border border-navy-700 px-4 py-2.5 text-sm font-semibold text-navy-800 hover:bg-navy-50 transition flex items-center gap-1.5">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                            <span>พิมพ์ทะเบียน (A4)</span>
+                        </button>
+                        <button onclick="openMemberModal()" class="rounded-xl bg-navy-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-700 transition flex items-center gap-1.5">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                            <span>เพิ่มสมาชิกใหม่</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl bg-white shadow-xs border border-slate-200 overflow-hidden">
+                    <div id="members-table-wrap"></div>
+                </div>
+            `;
+            renderMembersTable();
+        }
+
+        function renderMembersTable() {
+            const wrap = document.getElementById('members-table-wrap');
+            if (!wrap) return;
+            const q = memberSearchQuery.trim().toLowerCase();
+            const filtered = db.members.filter(m =>
+                !q ||
+                m.memberNo.toLowerCase().includes(q) ||
+                m.name.toLowerCase().includes(q) ||
+                m.subdistrict.toLowerCase().includes(q)
+            );
+            const badge = (s) => {
+                if (s === 'ปกติ') return 'bg-emerald-100 text-emerald-700';
+                if (s === 'เสียชีวิต') return 'bg-slate-200 text-slate-700';
+                return 'bg-rose-100 text-rose-700';
+            };
+            wrap.innerHTML = `
+                <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs text-slate-500 flex justify-between">
+                    <span>แสดง ${filtered.length} จากทั้งหมด ${db.members.length} ราย</span>
+                    <span>ปกติ: ${db.members.filter(m=>m.status==='ปกติ').length} | เสียชีวิต: ${db.members.filter(m=>m.status==='เสียชีวิต').length} | พ้นสภาพ: ${db.members.filter(m=>m.status==='พ้นสภาพ').length}</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-navy-50 text-navy-800">
+                            <tr>
+                                <th class="px-4 py-3 font-semibold">เลขที่สมาชิก</th>
+                                <th class="px-4 py-3 font-semibold">ชื่อ-นามสกุล</th>
+                                <th class="px-4 py-3 font-semibold">ที่อยู่ / ตำบล</th>
+                                <th class="px-4 py-3 font-semibold">วันที่สมัคร</th>
+                                <th class="px-4 py-3 font-semibold text-center">สถานะ</th>
+                                <th class="px-4 py-3 font-semibold text-center">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${filtered.length === 0
+                                ? `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">ไม่พบข้อมูลสมาชิก</td></tr>`
+                                : filtered.map(m => `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="px-4 py-3 font-bold text-navy-800">${escapeHtml(m.memberNo)}</td>
+                                        <td class="px-4 py-3 font-medium">${escapeHtml(m.name)}</td>
+                                        <td class="px-4 py-3 text-slate-600">${escapeHtml(m.address)} ต.${escapeHtml(m.subdistrict)} อ.${escapeHtml(m.district)}</td>
+                                        <td class="px-4 py-3 text-slate-600">${formatThaiDate(m.joinDate)}</td>
+                                        <td class="px-4 py-3 text-center"><span class="rounded-full px-2.5 py-1 text-xs font-semibold ${badge(m.status)}">${escapeHtml(m.status)}</span></td>
+                                        <td class="px-4 py-3 text-center whitespace-nowrap">
+                                            <button onclick="openMemberModal('${m.id}')" class="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 mr-1">แก้ไข</button>
+                                            <button onclick="deleteMember('${m.id}')" class="rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100">ลบ</button>
+                                        </td>
+                                    </tr>
+                                `).join('')
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function openMemberModal(id = null) {
+            const m = id ? db.members.find(x => x.id === id) : null;
+            const nextNo = `RS-${String(db.members.length + 1).padStart(3, '0')}`;
+            openModal(`
+                <div class="p-6">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+                        <h3 class="text-lg font-bold text-navy-800">${m ? 'แก้ไขข้อมูลสมาชิก' : 'เพิ่มสมาชิกใหม่'}</h3>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+                    </div>
+                    <form onsubmit="saveMember(event, '${id || ''}')" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">เลขที่สมาชิก *</label>
+                                <input required name="memberNo" value="${escapeHtml(m ? m.memberNo : nextNo)}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อ-นามสกุล *</label>
+                                <input required name="name" value="${escapeHtml(m ? m.name : '')}" placeholder="เช่น นายสมชาย ใจดี" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">บ้านเลขที่ / หมู่</label>
+                                <input name="address" value="${escapeHtml(m ? m.address : '')}" placeholder="เช่น 12 หมู่ 1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">ตำบล *</label>
+                                <input required list="subdistrict-list" name="subdistrict" value="${escapeHtml(m ? m.subdistrict : 'เมืองคง')}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                                <datalist id="subdistrict-list">
+                                    ${SUBDISTRICTS.map(s => `<option value="${s}">`).join('')}
+                                </datalist>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">อำเภอ</label>
+                                <input name="district" value="${escapeHtml(m ? m.district : 'ราษีไศล')}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">วันที่สมัครสมาชิก</label>
+                                <input type="date" name="joinDate" value="${m ? m.joinDate : getTodayISO()}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">สถานะสมาชิก</label>
+                                <select name="status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                                    ${['ปกติ', 'พ้นสภาพ', 'เสียชีวิต'].map(s => `<option value="${s}" ${m && m.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                            <button type="button" onclick="closeModal()" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+                            <button type="submit" class="rounded-xl bg-navy-800 px-5 py-2 text-sm font-semibold text-white hover:bg-navy-700">บันทึกข้อมูล</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function saveMember(e, id) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const data = {
+                memberNo: fd.get('memberNo').trim(),
+                name: fd.get('name').trim(),
+                address: fd.get('address').trim(),
+                subdistrict: fd.get('subdistrict').trim(),
+                district: fd.get('district').trim() || 'ราษีไศล',
+                joinDate: fd.get('joinDate'),
+                status: fd.get('status')
+            };
+            if (id) {
+                const idx = db.members.findIndex(x => x.id === id);
+                if (idx >= 0) db.members[idx] = { ...db.members[idx], ...data };
+                showToast('แก้ไขข้อมูลสมาชิกเรียบร้อยแล้ว');
+            } else {
+                db.members.push({ id: 'M' + Date.now(), ...data });
+                showToast('เพิ่มสมาชิกใหม่เรียบร้อยแล้ว');
+            }
+            saveDatabase();
+            closeModal();
+            renderMembers();
+        }
+
+        function deleteMember(id) {
+            const m = db.members.find(x => x.id === id);
+            if (!m) return;
+            openModal(`
+                <div class="p-6 text-center">
+                    <h3 class="text-lg font-bold text-rose-600 mb-2">ยืนยันการลบข้อมูลสมาชิก</h3>
+                    <p class="text-sm text-slate-600 mb-5">คุณต้องการลบ <strong>${escapeHtml(m.memberNo)} ${escapeHtml(m.name)}</strong> ใช่หรือไม่?</p>
+                    <div class="flex justify-center gap-3">
+                        <button onclick="closeModal()" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+                        <button onclick="db.members=db.members.filter(x=>x.id!=='${id}'); saveDatabase(); closeModal(); renderMembers(); showToast('ลบข้อมูลสมาชิกแล้ว','info');" class="rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white hover:bg-rose-700">ยืนยันลบ</button>
+                    </div>
+                </div>
+            `, 'max-w-md');
+        }
+
+        function printMembersList() {
+            const html = `
+                <div class="print-a4">
+                    <div class="text-center mb-4">
+                        <h2 style="font-size:18pt; font-weight:bold;">ทะเบียนรายชื่อสมาชิก</h2>
+                        <p style="font-size:13pt;">${escapeHtml(db.settings.clubName)}</p>
+                        <p style="font-size:10pt; color:#555;">พิมพ์เมื่อวันที่ ${formatThaiDate(getTodayISO())} | จำนวนทั้งหมด ${db.members.length} ราย</p>
+                    </div>
+                    <table style="font-size:10pt; border:1px solid #333;">
+                        <thead>
+                            <tr style="background:#f0f4f8;">
+                                <th style="border:1px solid #333; padding:6px; width:40px;">ที่</th>
+                                <th style="border:1px solid #333; padding:6px; width:85px;">เลขที่สมาชิก</th>
+                                <th style="border:1px solid #333; padding:6px;">ชื่อ-นามสกุล</th>
+                                <th style="border:1px solid #333; padding:6px;">ที่อยู่ / ตำบล</th>
+                                <th style="border:1px solid #333; padding:6px; width:100px;">วันที่สมัคร</th>
+                                <th style="border:1px solid #333; padding:6px; width:70px;">สถานะ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${db.members.map((m, i) => `
+                                <tr>
+                                    <td style="border:1px solid #333; padding:5px; text-align:center;">${i + 1}</td>
+                                    <td style="border:1px solid #333; padding:5px; text-align:center;">${escapeHtml(m.memberNo)}</td>
+                                    <td style="border:1px solid #333; padding:5px;">${escapeHtml(m.name)}</td>
+                                    <td style="border:1px solid #333; padding:5px;">${escapeHtml(m.address)} ต.${escapeHtml(m.subdistrict)} อ.${escapeHtml(m.district)}</td>
+                                    <td style="border:1px solid #333; padding:5px; text-align:center;">${formatThaiDate(m.joinDate)}</td>
+                                    <td style="border:1px solid #333; padding:5px; text-align:center;">${escapeHtml(m.status)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            triggerPrint(html, 'A4 portrait', '10mm');
+        }
+
+        // =====================================================================
+        // 7. หน้า 3: ทะเบียนผู้เสียชีวิต (ช่องกรอกลำดับเอง + ปีที่เสียชีวิต)
+        // =====================================================================
+        function getSortedDeceased() {
+            return [...db.deceased].sort((a, b) => {
+                const yearA = Number(a.deathYearBE || getYearBEFromDate(a.deathDate) || 0);
+                const yearB = Number(b.deathYearBE || getYearBEFromDate(b.deathDate) || 0);
+                if (yearA !== yearB) return yearA - yearB;
+
+                const orderA = parseInt(String(a.seqOrder ?? (a.seqNo ? a.seqNo.split('/')[0] : '')).replace(/\D/g, ''), 10);
+                const orderB = parseInt(String(b.seqOrder ?? (b.seqNo ? b.seqNo.split('/')[0] : '')).replace(/\D/g, ''), 10);
+                const numA = Number.isNaN(orderA) ? Number.MAX_SAFE_INTEGER : orderA;
+                const numB = Number.isNaN(orderB) ? Number.MAX_SAFE_INTEGER : orderB;
+                if (numA !== numB) return numA - numB;
+
+                return String(a.id || '').localeCompare(String(b.id || ''));
+            });
+        }
+
+        function renderDeceased() {
+            const container = document.getElementById('main-content');
+            const sortedDeceased = getSortedDeceased();
+            const getRoundName = (rId) => {
+                if (!rId) return '<span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">ยังไม่เข้ารอบ</span>';
+                const r = db.rounds.find(x => x.id === rId);
+                return `<span class="rounded-full bg-navy-100 px-2.5 py-1 text-xs font-semibold text-navy-800">รอบ ${r ? formatRoundLabel(r) : rId}</span>`;
+            };
+
+            container.innerHTML = `
+                <div class="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-xs border border-slate-200">
+                    <div>
+                        <h3 class="text-base font-bold text-navy-800">ทะเบียนสมาชิกที่เสียชีวิต</h3>
+                        <p class="text-sm text-slate-500">ทั้งหมด ${db.deceased.length} ราย (ยังไม่เข้ารอบจัดเก็บ: ${db.deceased.filter(d => !d.roundId).length} ราย)</p>
+                    </div>
+                    <button onclick="openDeceasedModal()" class="rounded-xl bg-navy-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-700 transition flex items-center gap-1.5">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <span>บันทึกผู้เสียชีวิต</span>
+                    </button>
+                </div>
+
+                <div class="rounded-2xl bg-white shadow-xs border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-navy-50 text-navy-800">
+                                <tr>
+                                    <th class="px-4 py-3 font-semibold text-center">ลำดับ/ปี</th>
+                                    <th class="px-4 py-3 font-semibold">วันที่เสียชีวิต</th>
+                                    <th class="px-4 py-3 font-semibold">เลขที่สมาชิก</th>
+                                    <th class="px-4 py-3 font-semibold">ชื่อ-นามสกุล</th>
+                                    <th class="px-4 py-3 font-semibold">ตำบลและที่อยู่</th>
+                                    <th class="px-4 py-3 font-semibold text-center">สถานะการจัดเก็บ</th>
+                                    <th class="px-4 py-3 font-semibold text-center">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${sortedDeceased.length === 0
+                                    ? `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">ยังไม่มีข้อมูลผู้เสียชีวิต</td></tr>`
+                                    : sortedDeceased.map(d => {
+                                        const seqLabel = formatDeceasedSeqLabel(d.seqOrder, d.deathYearBE, d.seqNo);
+                                        return `
+                                            <tr class="hover:bg-slate-50">
+                                                <td class="px-4 py-3 text-center font-bold text-gold-600">${escapeHtml(seqLabel)}</td>
+                                                <td class="px-4 py-3 text-slate-700">${formatThaiDate(d.deathDate)}</td>
+                                                <td class="px-4 py-3 font-bold text-navy-800">${escapeHtml(d.memberNo)}</td>
+                                                <td class="px-4 py-3 font-medium">${escapeHtml(d.name)}</td>
+                                                <td class="px-4 py-3 text-slate-600">${escapeHtml(d.address)} ต.${escapeHtml(d.subdistrict)} อ.${escapeHtml(d.district || 'ราษีไศล')}</td>
+                                                <td class="px-4 py-3 text-center">${getRoundName(d.roundId)}</td>
+                                                <td class="px-4 py-3 text-center whitespace-nowrap">
+                                                    <button onclick="openDeceasedModal('${d.id}')" class="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 mr-1">แก้ไข</button>
+                                                    ${!d.roundId && db.rounds.length > 0
+                                                        ? `<button onclick="assignDeceasedToRound('${d.id}')" class="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 mr-1">เข้ารอบ</button>`
+                                                        : ''}
+                                                    <button onclick="deleteDeceased('${d.id}')" class="rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100">ลบ</button>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('')
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openDeceasedModal(editId = null) {
+            const d = editId ? db.deceased.find(x => x.id === editId) : null;
+            const activeMembers = db.members.filter(m => m.status === 'ปกติ');
+            const defaultDate = d ? d.deathDate : getTodayISO();
+            const dateParts = parseISODateParts(defaultDate) || { day: 29, month: 12, yearBE: db.settings.currentYearBE || 2569 };
+            const defaultYearBE = d ? (d.deathYearBE || dateParts.yearBE) : dateParts.yearBE;
+            const defaultOrder = d
+                ? (d.seqOrder ?? (d.seqNo ? d.seqNo.split('/')[0] : ''))
+                : '';
+
+            openModal(`
+                <div class="p-6">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+                        <h3 class="text-lg font-bold text-navy-800">${d ? 'แก้ไขข้อมูลผู้เสียชีวิต' : 'บันทึกสมาชิกที่เสียชีวิต'}</h3>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+                    </div>
+                    <form onsubmit="saveDeceased(event, '${editId || ''}')" class="space-y-4">
+                        ${!d ? `
+                            <div class="rounded-xl bg-navy-50 p-3 border border-navy-100">
+                                <label class="block text-sm font-semibold text-navy-800 mb-1">เลือกดึงจากทะเบียนสมาชิก (สถานะปกติ)</label>
+                                <select onchange="fillDeceasedFromMember(this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                                    <option value="">-- หรือกรอกข้อมูลเองด้านล่าง --</option>
+                                    ${activeMembers.map(m => `<option value="${m.id}">${escapeHtml(m.memberNo)} - ${escapeHtml(m.name)} (ต.${escapeHtml(m.subdistrict)})</option>`).join('')}
+                                </select>
+                                <p class="mt-1 text-xs text-slate-500">หากเลือกจากรายชื่อ ระบบจะอัปเดตสถานะในทะเบียนสมาชิกเป็น "เสียชีวิต" อัตโนมัติ</p>
+                            </div>
+                        ` : ''}
+                        <input type="hidden" name="linkedMemberId" id="dec-linked-id" value="">
+
+                        <!-- ช่องใส่ลำดับผู้เสียชีวิตที่กำหนดเอง + ปีที่เสียชีวิต -->
+                        <div class="rounded-xl bg-gold-100/70 p-4 border border-gold-400/60">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                                <div>
+                                    <label class="block text-sm font-bold text-navy-800 mb-1">ลำดับผู้เสียชีวิต (ใส่เอง) *</label>
+                                    <input required type="number" min="1" id="dec-seq-order" name="seqOrder" value="${escapeHtml(defaultOrder)}" placeholder="เช่น 35" oninput="updateDecSeqPreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-navy-800 focus:border-navy-700 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-navy-800 mb-1">ปีที่เสียชีวิต (พ.ศ.) *</label>
+                                    <input required type="number" min="2500" max="2699" id="dec-year-be" name="deathYearBE" value="${escapeHtml(defaultYearBE)}" oninput="updateDecSeqPreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-navy-800 focus:border-navy-700 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสกำกับในทะเบียน</label>
+                                    <div id="dec-seq-preview" class="rounded-xl bg-white border border-gold-400 px-3 py-2 text-center text-base font-bold text-gold-600">
+                                        ${escapeHtml(formatDeceasedSeqLabel(defaultOrder, defaultYearBE, d ? d.seqNo : ''))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">วันที่เสียชีวิต (พ.ศ.) *</label>
+                                <input type="hidden" id="dec-death-date" name="deathDate" value="${defaultDate}">
+                                <div class="grid grid-cols-3 gap-2">
+                                    <select id="dec-death-day" onchange="syncDeathDateFromBEInputs()" class="rounded-xl border border-slate-300 bg-white px-2 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                                        ${Array.from({ length: 31 }, (_, i) => i + 1).map(day => `<option value="${day}" ${day === dateParts.day ? 'selected' : ''}>${day}</option>`).join('')}
+                                    </select>
+                                    <select id="dec-death-month" onchange="syncDeathDateFromBEInputs()" class="rounded-xl border border-slate-300 bg-white px-2 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                                        ${THAI_MONTHS.map((mName, idx) => `<option value="${idx + 1}" ${(idx + 1) === dateParts.month ? 'selected' : ''}>${mName}</option>`).join('')}
+                                    </select>
+                                    <input required type="number" min="2500" max="2699" id="dec-death-year-be" value="${dateParts.yearBE}" placeholder="พ.ศ." oninput="syncDeathDateFromBEInputs()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm font-semibold text-navy-800 focus:border-navy-700 focus:outline-none">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">เลขที่สมาชิก *</label>
+                                <input required id="dec-no" name="memberNo" value="${escapeHtml(d ? d.memberNo : '')}" placeholder="เช่น RS-016" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">ตำบล *</label>
+                                <input required list="subdistrict-list" id="dec-sub" name="subdistrict" value="${escapeHtml(d ? d.subdistrict : 'เมืองคง')}" placeholder="พิมพ์หรือเลือกตำบล อ.ราษีไศล" autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                                <datalist id="subdistrict-list">
+                                    ${SUBDISTRICTS.map(s => `<option value="${s}">`).join('')}
+                                </datalist>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">อำเภอ *</label>
+                                <input required list="district-list" id="dec-dist" name="district" value="${escapeHtml(d ? (d.district || 'ราษีไศล') : 'ราษีไศล')}" placeholder="พิมพ์หรือเลือกอำเภอ" autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                                <datalist id="district-list">
+                                    ${DISTRICTS.map(dist => `<option value="${dist}">`).join('')}
+                                </datalist>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">ที่อยู่ / บ้านเลขที่</label>
+                                <input id="dec-addr" name="address" value="${escapeHtml(d ? d.address : '')}" placeholder="เช่น 25 หมู่ 3" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อ-นามสกุล *</label>
+                                <input required id="dec-name" name="name" value="${escapeHtml(d ? d.name : '')}" placeholder="ชื่อ-นามสกุลผู้เสียชีวิต" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none">
+                            </div>
+                        </div>
+                        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                            <button type="button" onclick="closeModal()" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+                            <button type="submit" class="rounded-xl bg-navy-800 px-5 py-2 text-sm font-semibold text-white hover:bg-navy-700">${d ? 'บันทึกการแก้ไข' : 'บันทึกผู้เสียชีวิต'}</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function updateDecSeqPreview() {
+            const orderVal = document.getElementById('dec-seq-order')?.value || '';
+            const yearVal = document.getElementById('dec-year-be')?.value || '';
+            const prev = document.getElementById('dec-seq-preview');
+            if (prev) prev.textContent = formatDeceasedSeqLabel(orderVal, yearVal, '-');
+        }
+
+        function syncDeathYearFromDate(dateStr) {
+            const yearInput = document.getElementById('dec-year-be');
+            if (yearInput && dateStr) {
+                yearInput.value = getYearBEFromDate(dateStr);
+                updateDecSeqPreview();
+            }
+        }
+
+        function syncDeathDateFromBEInputs() {
+            const day = Number(document.getElementById('dec-death-day')?.value || 1);
+            const month = Number(document.getElementById('dec-death-month')?.value || 1);
+            const yearBEInput = document.getElementById('dec-death-year-be');
+            const yearBE = Number(yearBEInput?.value || db.settings.currentYearBE || 2569);
+            const isoDate = buildISODateFromBE(day, month, yearBE);
+
+            const hiddenInput = document.getElementById('dec-death-date');
+            if (hiddenInput) hiddenInput.value = isoDate;
+
+            if (yearBE >= 2500 && yearBE <= 2699) {
+                const seqYearInput = document.getElementById('dec-year-be');
+                if (seqYearInput) {
+                    seqYearInput.value = yearBE;
+                    updateDecSeqPreview();
+                }
+            }
+        }
+
+        function fillDeceasedFromMember(memberId) {
+            const m = db.members.find(x => x.id === memberId);
+            document.getElementById('dec-linked-id').value = m ? m.id : '';
+            document.getElementById('dec-no').value = m ? m.memberNo : '';
+            document.getElementById('dec-name').value = m ? m.name : '';
+            document.getElementById('dec-addr').value = m ? m.address : '';
+            document.getElementById('dec-sub').value = m ? m.subdistrict : '';
+            const distEl = document.getElementById('dec-dist');
+            if (distEl) distEl.value = m ? (m.district || 'ราษีไศล') : 'ราษีไศล';
+        }
+
+        function saveDeceased(e, editId = '') {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const linkedId = fd.get('linkedMemberId');
+            const deathDate = fd.get('deathDate');
+            const seqOrder = String(fd.get('seqOrder') || '').trim();
+            const deathYearBE = Number(fd.get('deathYearBE')) || getYearBEFromDate(deathDate);
+            const seqNo = formatDeceasedSeqLabel(seqOrder, deathYearBE);
+
+            const payload = {
+                seqOrder,
+                deathYearBE,
+                seqNo,
+                memberNo: fd.get('memberNo').trim(),
+                name: fd.get('name').trim(),
+                address: fd.get('address').trim(),
+                subdistrict: fd.get('subdistrict').trim(),
+                district: (fd.get('district') || '').trim() || 'ราษีไศล',
+                deathDate
+            };
+
+            if (editId) {
+                const idx = db.deceased.findIndex(x => x.id === editId);
+                if (idx >= 0) db.deceased[idx] = { ...db.deceased[idx], ...payload };
+                showToast(`แก้ไขข้อมูลผู้เสียชีวิต (${seqNo}) เรียบร้อยแล้ว`);
+            } else {
+                db.deceased.unshift({ id: 'D' + Date.now(), ...payload, roundId: null });
+                if (linkedId) {
+                    const mIdx = db.members.findIndex(x => x.id === linkedId);
+                    if (mIdx >= 0) db.members[mIdx].status = 'เสียชีวิต';
+                }
+                showToast(`บันทึกข้อมูลผู้เสียชีวิต (${seqNo}) เรียบร้อยแล้ว`);
+            }
+            saveDatabase();
+            closeModal();
+            renderDeceased();
+        }
+
+        function assignDeceasedToRound(dId) {
+            const d = db.deceased.find(x => x.id === dId);
+            if (!d) return;
+            const seqLabel = formatDeceasedSeqLabel(d.seqOrder, d.deathYearBE, d.seqNo);
+            openModal(`
+                <div class="p-6">
+                    <h3 class="text-lg font-bold text-navy-800 mb-3">เลือกรอบจัดเก็บเงินสำหรับ ${escapeHtml(seqLabel !== '-' ? seqLabel + ' ' : '')}${escapeHtml(d.name)}</h3>
+                    <select id="assign-round-select" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm mb-5">
+                        ${db.rounds.map(r => `<option value="${r.id}">${formatRoundLabel(r)} (ปัจจุบันมี ${r.deceasedIds.length} ราย)</option>`).join('')}
+                    </select>
+                    <div class="flex justify-end gap-2">
+                        <button onclick="closeModal()" class="rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-600">ยกเลิก</button>
+                        <button onclick="confirmAssignDeceased('${dId}')" class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">ยืนยันเข้ารอบ</button>
+                    </div>
+                </div>
+            `, 'max-w-md');
+        }
+
+        function confirmAssignDeceased(dId) {
+            const rId = document.getElementById('assign-round-select').value;
+            const d = db.deceased.find(x => x.id === dId);
+            const r = db.rounds.find(x => x.id === rId);
+            if (d && r) {
+                d.roundId = r.id;
+                if (!r.deceasedIds.includes(dId)) {
+                    r.deceasedIds.push(dId);
+                    r.totalPerMember = r.deceasedIds.length * r.ratePerPerson;
+                }
+                saveDatabase();
+                showToast('เพิ่มผู้เสียชีวิตเข้ารอบจัดเก็บเรียบร้อย');
+            }
+            closeModal();
+            renderDeceased();
+        }
+
+        function deleteDeceased(id) {
+            db.deceased = db.deceased.filter(x => x.id !== id);
+            db.rounds.forEach(r => {
+                r.deceasedIds = r.deceasedIds.filter(did => did !== id);
+                r.totalPerMember = r.deceasedIds.length * r.ratePerPerson;
+            });
+            saveDatabase();
+            renderDeceased();
+            showToast('ลบรายชื่อผู้เสียชีวิตแล้ว', 'info');
+        }
+
+        // =====================================================================
+        // 8. หน้า 4: จัดการรอบเรียกเก็บเงินประจำเดือน
+        // =====================================================================
+        function renderRoundsListHtml(month, yearBE) {
+            const availableDeceased = getSortedDeceased();
+            const roundId = `${yearBE}-${String(month).padStart(2, '0')}`;
+            const existingRound = db.rounds.find(r => r.id === roundId);
+            const preSelected = new Set(existingRound ? existingRound.deceasedIds : []);
+
+            return availableDeceased.map(d => {
+                const seqLabel = formatDeceasedSeqLabel(d.seqOrder, d.deathYearBE, d.seqNo);
+                const isChecked = preSelected.has(d.id);
+                const statusBadge = d.roundId
+                    ? `<span class="text-xs text-slate-400">เคยเข้ารอบ ${d.roundId}</span>`
+                    : `<span class="text-xs text-emerald-600 font-semibold">ใหม่</span>`;
+
+                return `
+                    <label class="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" name="deceasedIds" value="${d.id}"
+                            ${isChecked ? 'checked' : ''}
+                            onchange="updateRoundPreviewTotal()"
+                            class="h-4 w-4 rounded text-navy-800">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-semibold text-slate-800">${seqLabel !== '-' ? `<span class="text-gold-600">[${escapeHtml(seqLabel)}]</span> ` : ''}${escapeHtml(d.memberNo)} ${escapeHtml(d.name)}</p>
+                            <p class="text-xs text-slate-500">ต.${escapeHtml(d.subdistrict)} | เสียชีวิต: ${formatThaiDate(d.deathDate)}</p>
+                        </div>
+                        ${statusBadge}
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function refreshRoundsDeceasedChecklist() {
+            const month = Number(document.getElementById('round-month')?.value || 12);
+            const yearBE = Number(document.getElementById('round-year-be')?.value || db.settings.currentYearBE);
+            const listEl = document.getElementById('round-deceased-list');
+            if (listEl) {
+                listEl.innerHTML = renderRoundsListHtml(month, yearBE);
+            }
+            updateRoundPreviewTotal();
+        }
+
+        function renderRounds() {
+            const container = document.getElementById('main-content');
+            const defaultMonth = 12;
+            const defaultYearBE = db.settings.currentYearBE;
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 rounded-2xl bg-white p-6 shadow-xs border border-slate-200">
+                        <h3 class="text-lg font-bold text-navy-800 mb-1">สร้าง/เปิดรอบเรียกเก็บเงินประจำเดือน</h3>
+                        <p class="text-sm text-slate-500 mb-4">เลือกเดือน/ปี พ.ศ. และกำหนดรายชื่อผู้เสียชีวิตสำหรับรอบจัดเก็บ</p>
+                        <form onsubmit="saveRound(event)" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">เดือน</label>
+                                    <select id="round-month" name="month" onchange="refreshRoundsDeceasedChecklist()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                                        ${THAI_MONTHS.map((m, i) => `<option value="${i + 1}" ${i + 1 === defaultMonth ? 'selected' : ''}>${m}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">ปี พ.ศ.</label>
+                                    <input id="round-year-be" type="number" name="yearBE" value="${defaultYearBE}" oninput="refreshRoundsDeceasedChecklist()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">เงินช่วยเหลือ/ราย (บาท)</label>
+                                    <input type="number" id="round-rate" name="ratePerPerson" value="${db.settings.ratePerDeceased}" oninput="updateRoundPreviewTotal()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-navy-800">
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <label class="text-sm font-semibold text-navy-800">เลือกรายชื่อผู้เสียชีวิตเข้ารอบนี้</label>
+                                    <span id="round-selected-count" class="text-xs font-bold text-gold-600 bg-gold-100 px-2.5 py-1 rounded-full">เลือกแล้ว 0 ราย</span>
+                                </div>
+                                <div id="round-deceased-list" class="max-h-64 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+                                    ${renderRoundsListHtml(defaultMonth, defaultYearBE)}
+                                </div>
+                            </div>
+
+                            <div class="rounded-xl bg-navy-50 p-4 border border-navy-100 flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <p class="text-xs text-slate-500">ยอดเรียกเก็บต่อสมาชิก 1 คน (คำนวณอัตโนมัติ)</p>
+                                    <p id="round-preview-total" class="text-2xl font-bold text-navy-800">0 บาท</p>
+                                </div>
+                                <button type="submit" class="rounded-xl bg-navy-800 px-6 py-2.5 text-sm font-semibold text-white hover:bg-navy-700 shadow-sm">ตรวจสอบและเปิดรอบรับชำระ</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="space-y-4">
+                        <h3 class="text-base font-bold text-navy-800">รอบเรียกเก็บทั้งหมด (${db.rounds.length})</h3>
+                        ${db.rounds.map(r => `
+                            <div class="rounded-2xl bg-white p-5 shadow-xs border border-slate-200">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <p class="font-bold text-navy-800 text-base">${formatRoundLabel(r)}</p>
+                                        <p class="text-xs text-slate-500 mt-0.5">ผู้เสียชีวิต ${r.deceasedIds.length} ราย × ${r.ratePerPerson} บาท</p>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">${r.status}</span>
+                                        <button type="button" onclick="deleteRound('${r.id}')" class="rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition">ลบ</button>
+                                    </div>
+                                </div>
+                                <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
+                                    <span class="text-lg font-bold text-gold-600">${formatNumber(r.totalPerMember)} บาท/คน</span>
+                                    <button onclick="selectedRoundId='${r.id}'; navigateTo('payment');" class="text-xs font-semibold text-navy-700 hover:underline">ไปหน้ารับชำระ →</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            updateRoundPreviewTotal();
+        }
+
+        function deleteRound(roundId) {
+            const round = db.rounds.find(r => r.id === roundId);
+            if (!round) return;
+            const paymentCount = db.payments.filter(p => p.roundId === roundId).length;
+            openModal(`
+                <div class="p-6 text-center">
+                    <h3 class="text-lg font-bold text-rose-600 mb-2">ยืนยันการลบรอบเรียกเก็บ</h3>
+                    <p class="text-sm text-slate-600 mb-2">คุณต้องการลบรอบ <strong>${escapeHtml(formatRoundLabel(round))}</strong> ใช่หรือไม่?</p>
+                    ${paymentCount > 0
+                        ? `<p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mb-4">รอบนี้มีประวัติการรับชำระเงิน ${paymentCount} รายการ (ประวัติใบเสร็จเดิมจะยังอยู่ในระบบ)</p>`
+                        : `<p class="text-xs text-slate-500 mb-4">รายชื่อผู้เสียชีวิตในรอบนี้จะถูกปลดสถานะกลับเป็น "ยังไม่เข้ารอบ"</p>`
+                    }
+                    <div class="flex justify-center gap-3">
+                        <button onclick="closeModal()" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+                        <button onclick="confirmDeleteRound('${roundId}')" class="rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white hover:bg-rose-700">ยืนยันลบ</button>
+                    </div>
+                </div>
+            `, 'max-w-md');
+        }
+
+        function confirmDeleteRound(roundId) {
+            const round = db.rounds.find(r => r.id === roundId);
+            if (!round) return;
+            db.rounds = db.rounds.filter(r => r.id !== roundId);
+            db.deceased.forEach(d => {
+                if (d.roundId === roundId) {
+                    const otherRound = db.rounds.find(r => Array.isArray(r.deceasedIds) && r.deceasedIds.includes(d.id));
+                    d.roundId = otherRound ? otherRound.id : null;
+                }
+            });
+            if (selectedRoundId === roundId) {
+                selectedRoundId = db.rounds.length > 0 ? db.rounds[db.rounds.length - 1].id : '';
+            }
+            saveDatabase();
+            closeModal();
+            showToast(`ลบรอบ ${formatRoundLabel(round)} เรียบร้อยแล้ว`, 'info');
+            renderRounds();
+        }
+
+        function updateRoundPreviewTotal() {
+            const checks = document.querySelectorAll('input[name="deceasedIds"]:checked');
+            const rate = Number(document.getElementById('round-rate')?.value || 50);
+            const count = checks.length;
+            const countEl = document.getElementById('round-selected-count');
+            const totalEl = document.getElementById('round-preview-total');
+            if (countEl) countEl.textContent = `เลือกแล้ว ${count} ราย`;
+            if (totalEl) totalEl.textContent = `${formatNumber(count * rate)} บาท`;
+        }
+
+        function saveRound(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const month = Number(fd.get('month'));
+            const yearBE = Number(fd.get('yearBE'));
+            const ratePerPerson = Number(fd.get('ratePerPerson')) || 50;
+            const deceasedIds = fd.getAll('deceasedIds');
+            if (deceasedIds.length === 0) {
+                showToast('กรุณาเลือกรายชื่อผู้เสียชีวิตอย่างน้อย 1 ราย', 'warning');
+                return;
+            }
+            const roundId = `${yearBE}-${String(month).padStart(2, '0')}`;
+            const newRound = {
+                id: roundId,
+                month,
+                yearBE,
+                ratePerPerson,
+                deceasedIds,
+                totalPerMember: deceasedIds.length * ratePerPerson,
+                status: 'เปิดรับชำระ',
+                createdAt: getTodayISO()
+            };
+            const existIdx = db.rounds.findIndex(r => r.id === roundId);
+            if (existIdx >= 0) db.rounds[existIdx] = newRound;
+            else db.rounds.push(newRound);
+
+            deceasedIds.forEach(did => {
+                const d = db.deceased.find(x => x.id === did);
+                if (d) d.roundId = roundId;
+            });
+            selectedRoundId = roundId;
+            saveDatabase();
+            showToast(`เปิดรอบรับชำระ ${formatRoundLabel(newRound)} เรียบร้อยแล้ว`);
+            renderRounds();
+        }
+
+        // =====================================================================
+        // 9. หน้า 5: รับชำระเงินสมาชิก
+        // =====================================================================
+        let paySearchQuery = '';
+        function renderPayment() {
+            const container = document.getElementById('main-content');
+            const round = db.rounds.find(r => r.id === selectedRoundId) || db.rounds[0];
+            if (!round) {
+                container.innerHTML = `<div class="rounded-2xl bg-white p-10 text-center border border-slate-200">
+                    <p class="text-slate-600 mb-4">ยังไม่มีรอบเรียกเก็บเงินประจำเดือน</p>
+                    <button onclick="navigateTo('rounds')" class="rounded-xl bg-navy-800 px-5 py-2.5 text-white text-sm font-semibold">ไปสร้างรอบเรียกเก็บ</button>
+                </div>`;
+                return;
+            }
+
+            const q = paySearchQuery.trim().toLowerCase();
+            const activeMembers = db.members.filter(m => m.status === 'ปกติ');
+            const filteredMembers = activeMembers.filter(m =>
+                !q || m.memberNo.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)
+            );
+            const paidMap = new Map();
+            db.payments.filter(p => p.roundId === round.id).forEach(p => paidMap.set(p.memberId, p));
+
+            const selectedMember = selectedPaymentMemberId ? db.members.find(m => m.id === selectedPaymentMemberId) : null;
+            const existingPayment = selectedMember ? paidMap.get(selectedMember.id) : null;
+            const roundDeceasedList = round.deceasedIds.map(id => db.deceased.find(d => d.id === id)).filter(Boolean);
+
+            container.innerHTML = `
+                <div class="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-xs border border-slate-200">
+                    <div class="flex items-center gap-2">
+                        <label class="text-sm font-bold text-navy-800">เลือกรอบจัดเก็บ:</label>
+                        <select onchange="selectedRoundId=this.value; selectedPaymentMemberId=null; renderPayment();" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold text-navy-800">
+                            ${db.rounds.map(r => `<option value="${r.id}" ${r.id === round.id ? 'selected' : ''}>${formatRoundLabel(r)}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="text-sm text-slate-600">
+                        อัตราเรียกเก็บ: <strong class="text-navy-800">${round.ratePerPerson} บาท/ราย</strong> × <strong>${roundDeceasedList.length} ราย</strong> = <strong class="text-gold-600">${formatNumber(round.totalPerMember)} บาท/คน</strong>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-5 rounded-2xl bg-white p-5 shadow-xs border border-slate-200">
+                        <input type="text" value="${escapeHtml(paySearchQuery)}" oninput="paySearchQuery=this.value; renderPayment();"
+                            placeholder="ค้นหาเลขที่สมาชิก หรือ ชื่อ-นามสกุล..."
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm mb-4 focus:border-navy-700 focus:bg-white focus:outline-none">
+                        <div class="max-h-[500px] overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200">
+                            ${filteredMembers.map(m => {
+                                const isPaid = paidMap.has(m.id);
+                                const isSelected = selectedPaymentMemberId === m.id;
+                                return `
+                                    <button onclick="selectedPaymentMemberId='${m.id}'; renderPayment();" class="w-full flex items-center justify-between px-4 py-3 text-left transition ${isSelected ? 'bg-navy-50 border-l-4 border-l-navy-800' : 'hover:bg-slate-50'}">
+                                        <div class="min-w-0">
+                                            <p class="text-sm font-bold text-slate-800">${escapeHtml(m.memberNo)} ${escapeHtml(m.name)}</p>
+                                            <p class="text-xs text-slate-500">ต.${escapeHtml(m.subdistrict)} อ.${escapeHtml(m.district)}</p>
+                                        </div>
+                                        <span class="shrink-0 ml-2 rounded-full px-2.5 py-1 text-xs font-semibold ${isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                                            ${isPaid ? 'ชำระแล้ว' : 'ค้างชำระ'}
+                                        </span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 rounded-2xl bg-white p-6 shadow-xs border border-slate-200">
+                        ${!selectedMember
+                            ? `<div class="h-full flex flex-col items-center justify-center py-16 text-slate-400">
+                                    <svg class="h-14 w-14 mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                                    <p class="text-base font-medium">กรุณาเลือกสมาชิกทางด้านซ้ายเพื่อรับชำระเงิน</p>
+                               </div>`
+                            : existingPayment
+                                ? `<div class="text-center py-8">
+                                        <div class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 text-3xl">✓</div>
+                                        <h3 class="text-xl font-bold text-emerald-700">สมาชิกท่านนี้ชำระเงินเรียบร้อยแล้ว</h3>
+                                        <p class="mt-2 text-slate-700 font-semibold">${escapeHtml(selectedMember.memberNo)} ${escapeHtml(selectedMember.name)}</p>
+                                        <p class="text-sm text-slate-500 mt-1">ใบเสร็จเล่มที่ ${existingPayment.receiptBook} เลขที่ ${existingPayment.receiptNo} | วันที่ ${formatThaiDate(existingPayment.payDate)}</p>
+                                        <p class="text-2xl font-bold text-navy-800 mt-3">${formatNumber(existingPayment.totalAmount)} บาท</p>
+                                        <div class="mt-6 flex justify-center gap-3">
+                                            <button onclick="previewAndPrintReceipt('${existingPayment.id}')" class="rounded-xl bg-navy-800 px-6 py-2.5 text-sm font-semibold text-white hover:bg-navy-700">พิมพ์ใบเสร็จรับเงิน</button>
+                                        </div>
+                                   </div>`
+                                : `<form onsubmit="submitPayment(event, '${round.id}', '${selectedMember.id}')">
+                                        <div class="flex items-start justify-between border-b border-slate-200 pb-4 mb-4">
+                                            <div>
+                                                <h3 class="text-lg font-bold text-navy-800">${escapeHtml(selectedMember.memberNo)} ${escapeHtml(selectedMember.name)}</h3>
+                                                <p class="text-sm text-slate-500">${escapeHtml(selectedMember.address)} ต.${escapeHtml(selectedMember.subdistrict)} อ.${escapeHtml(selectedMember.district)}</p>
+                                            </div>
+                                            <span class="rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700">ค้างชำระ</span>
+                                        </div>
+
+                                        <p class="text-sm font-semibold text-navy-800 mb-2">รายชื่อผู้เสียชีวิตประจำรอบ ${formatRoundLabel(round)} (ตรวจสอบก่อนรับเงิน)</p>
+                                        <div class="rounded-xl border border-slate-200 divide-y divide-slate-100 mb-4 max-h-64 overflow-y-auto">
+                                            ${roundDeceasedList.map((d, idx) => {
+                                                const seqLabel = formatDeceasedSeqLabel(d.seqOrder, d.deathYearBE, d.seqNo);
+                                                return `
+                                                    <label class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 cursor-pointer">
+                                                        <div class="flex items-center gap-3">
+                                                            <input type="checkbox" name="paidDeceased" value="${d.id}" checked onchange="recalcPaymentTotal(${round.ratePerPerson})" class="h-4 w-4 rounded text-navy-800">
+                                                            <span class="text-sm font-medium">${seqLabel !== '-' ? `<span class="text-gold-600 font-bold">[${escapeHtml(seqLabel)}]</span> ` : `${idx + 1}. `}${escapeHtml(d.name)} <span class="text-xs text-slate-500">(ต.${escapeHtml(d.subdistrict)})</span></span>
+                                                        </div>
+                                                        <span class="text-sm font-semibold text-navy-800">${round.ratePerPerson} บาท</span>
+                                                    </label>
+                                                `;
+                                            }).join('')}
+                                        </div>
+
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                                            <div>
+                                                <label class="block text-sm font-medium text-slate-700 mb-1">วันที่รับชำระ</label>
+                                                <input type="date" name="payDate" value="${getTodayISO()}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-slate-700 mb-1">เล่มที่ใบเสร็จ (กำหนดเองได้)</label>
+                                                <input required type="text" name="receiptBook" value="${escapeHtml(db.settings.receiptBook)}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-navy-800 focus:border-navy-700 focus:outline-none">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-slate-700 mb-1">เลขที่ใบเสร็จที่จะออก (กำหนดเองได้)</label>
+                                                <input required type="text" name="receiptNo" value="${escapeHtml(padZero(db.settings.nextReceiptNo))}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-navy-800 focus:border-navy-700 focus:outline-none">
+                                            </div>
+                                        </div>
+
+                                        <div class="rounded-2xl bg-navy-800 text-white p-5 flex flex-wrap items-center justify-between gap-4">
+                                            <div>
+                                                <p class="text-xs text-slate-300">ยอดเงินรวมที่ต้องชำระ</p>
+                                                <p id="pay-total-display" class="text-3xl font-bold text-gold-400">${formatNumber(roundDeceasedList.length * round.ratePerPerson)} บาท</p>
+                                            </div>
+                                            <button type="submit" class="rounded-xl bg-gold-500 px-6 py-3 text-base font-bold text-navy-900 hover:bg-gold-400 shadow-lg transition">
+                                                บันทึกการชำระเงิน &amp; ออกใบเสร็จ
+                                            </button>
+                                        </div>
+                                   </form>`
+                        }
+                    </div>
+                </div>
+            `;
+        }
+
+        function recalcPaymentTotal(rate) {
+            const count = document.querySelectorAll('input[name="paidDeceased"]:checked').length;
+            const el = document.getElementById('pay-total-display');
+            if (el) el.textContent = `${formatNumber(count * rate)} บาท`;
+        }
+
+        function submitPayment(e, roundId, memberId) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const checkedIds = fd.getAll('paidDeceased');
+            const round = db.rounds.find(r => r.id === roundId);
+            const member = db.members.find(m => m.id === memberId);
+            if (!round || !member || checkedIds.length === 0) {
+                showToast('กรุณาเลือกรายชื่อผู้เสียชีวิตอย่างน้อย 1 ราย', 'warning');
+                return;
+            }
+            const receiptBook = String(fd.get('receiptBook') || db.settings.receiptBook).trim();
+            const rawReceiptNo = String(fd.get('receiptNo') || '').trim();
+            const receiptNo = rawReceiptNo || padZero(db.settings.nextReceiptNo);
+            const numericReceiptNo = parseInt(rawReceiptNo.replace(/\D/g, ''), 10);
+
+            const payment = {
+                id: 'P' + Date.now(),
+                roundId: round.id,
+                memberId: member.id,
+                memberNo: member.memberNo,
+                memberName: member.name,
+                memberAddress: `${member.address} ต.${member.subdistrict} อ.${member.district}`,
+                deceasedIds: checkedIds,
+                ratePerPerson: round.ratePerPerson,
+                totalAmount: checkedIds.length * round.ratePerPerson,
+                payDate: fd.get('payDate') || getTodayISO(),
+                receiptBook,
+                receiptNo,
+                receiverName: db.settings.receiverName
+            };
+            db.payments.push(payment);
+            db.settings.receiptBook = receiptBook;
+            if (!isNaN(numericReceiptNo)) {
+                db.settings.nextReceiptNo = numericReceiptNo + 1;
+            } else {
+                db.settings.nextReceiptNo = Number(db.settings.nextReceiptNo) + 1;
+            }
+            saveDatabase();
+            showToast(`บันทึกการรับชำระเงินและออกใบเสร็จ ${payment.receiptBook}/${payment.receiptNo} เรียบร้อยแล้ว`);
+            renderPayment();
+            previewAndPrintReceipt(payment.id);
+        }
+
+        // =====================================================================
+        // 10. หน้า 6: ใบเสร็จรับเงิน (ครึ่ง A4 / A5 แนวตั้ง)
+        // =====================================================================
+        let receiptSearchQuery = '';
+        function renderReceipts() {
+            const container = document.getElementById('main-content');
+            const q = receiptSearchQuery.trim().toLowerCase();
+            const list = [...db.payments].reverse().filter(p =>
+                !q ||
+                p.receiptNo.toLowerCase().includes(q) ||
+                `${p.receiptBook}/${p.receiptNo}`.toLowerCase().includes(q) ||
+                p.memberName.toLowerCase().includes(q) ||
+                p.memberNo.toLowerCase().includes(q)
+            );
+
+            container.innerHTML = `
+                <div class="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-xs border border-slate-200">
+                    <div class="relative flex-1 max-w-md">
+                        <input type="text" value="${escapeHtml(receiptSearchQuery)}" oninput="receiptSearchQuery=this.value; renderReceipts();"
+                            placeholder="ค้นหาเลขที่ใบเสร็จ หรือ ชื่อสมาชิก..."
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 pl-10 pr-4 py-2.5 text-sm focus:border-navy-700 focus:bg-white focus:outline-none">
+                        <svg class="absolute left-3 top-3 h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </div>
+                    <span class="text-sm text-slate-500">ใบเสร็จทั้งหมด ${list.length} ฉบับ</span>
+                </div>
+
+                <div class="rounded-2xl bg-white shadow-xs border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-navy-50 text-navy-800">
+                                <tr>
+                                    <th class="px-4 py-3 font-semibold">เล่มที่ / เลขที่</th>
+                                    <th class="px-4 py-3 font-semibold">วันที่ออกใบเสร็จ</th>
+                                    <th class="px-4 py-3 font-semibold">สมาชิกผู้ชำระ</th>
+                                    <th class="px-4 py-3 font-semibold text-center">จำนวนผู้เสียชีวิต</th>
+                                    <th class="px-4 py-3 font-semibold text-right">ยอดเงิน</th>
+                                    <th class="px-4 py-3 font-semibold text-center">พิมพ์</th>
+                                    <th class="px-4 py-3 font-semibold text-center">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${list.length === 0
+                                    ? `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">ไม่พบใบเสร็จรับเงิน</td></tr>`
+                                    : list.map(p => `
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="px-4 py-3 font-bold text-navy-800">เล่ม ${p.receiptBook} / ${p.receiptNo}</td>
+                                            <td class="px-4 py-3 text-slate-600">${formatThaiDate(p.payDate)}</td>
+                                            <td class="px-4 py-3 font-medium">${escapeHtml(p.memberNo)} ${escapeHtml(p.memberName)}</td>
+                                            <td class="px-4 py-3 text-center">${p.deceasedIds.length} ราย</td>
+                                            <td class="px-4 py-3 text-right font-bold text-emerald-600">${formatNumber(p.totalAmount)} บาท</td>
+                                            <td class="px-4 py-3 text-center">
+                                                <button onclick="previewAndPrintReceipt('${p.id}')" class="rounded-lg bg-navy-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-700">ดู / พิมพ์ A5</button>
+                                            </td>
+                                            <td class="px-4 py-3 text-center whitespace-nowrap">
+                                                <button type="button" onclick="deleteReceipt('${p.id}')" class="rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition">ลบ</button>
+                                            </td>
+                                        </tr>
+                                    `).join('')
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function deleteReceipt(paymentId) {
+            const p = db.payments.find(x => x.id === paymentId);
+            if (!p) return;
+            openModal(`
+                <div class="p-6 text-center">
+                    <h3 class="text-lg font-bold text-rose-600 mb-2">ยืนยันการลบใบเสร็จรับเงิน</h3>
+                    <p class="text-sm text-slate-600 mb-2">คุณต้องการลบใบเสร็จ <strong>เล่มที่ ${escapeHtml(p.receiptBook)} / เลขที่ ${escapeHtml(p.receiptNo)}</strong> ใช่หรือไม่?</p>
+                    <p class="text-xs text-slate-500 mb-5">ผู้ชำระ: ${escapeHtml(p.memberNo)} ${escapeHtml(p.memberName)} (${formatNumber(p.totalAmount)} บาท)<br>การลบจะทำให้สถานะของสมาชิกในรอบนี้กลับเป็น "ค้างชำระ"</p>
+                    <div class="flex justify-center gap-3">
+                        <button onclick="closeModal()" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">ยกเลิก</button>
+                        <button onclick="confirmDeleteReceipt('${paymentId}')" class="rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white hover:bg-rose-700">ยืนยันลบ</button>
+                    </div>
+                </div>
+            `, 'max-w-md');
+        }
+
+        function confirmDeleteReceipt(paymentId) {
+            const p = db.payments.find(x => x.id === paymentId);
+            if (!p) return;
+            db.payments = db.payments.filter(x => x.id !== paymentId);
+            saveDatabase();
+            closeModal();
+            showToast(`ลบใบเสร็จ ${p.receiptBook}/${p.receiptNo} เรียบร้อยแล้ว`, 'info');
+            if (currentPage === 'receipts') renderReceipts();
+            else if (currentPage === 'payment') renderPayment();
+            else if (currentPage === 'dashboard') renderDashboard();
+        }
+
+        function buildReceiptInnerHtml(p, copyLabel = '') {
+            const deceasedList = p.deceasedIds.map(id => db.deceased.find(d => d.id === id)).filter(Boolean);
+            const dObj = p.payDate ? new Date(p.payDate) : new Date();
+            const dayStr = !isNaN(dObj.getTime()) ? dObj.getDate() : '';
+            const monthStr = !isNaN(dObj.getTime()) ? THAI_MONTHS[dObj.getMonth()] : '';
+            const yearBEStr = !isNaN(dObj.getTime()) ? (dObj.getFullYear() + 543) : db.settings.currentYearBE;
+            const isCompact = Boolean(copyLabel);
+            const cellPadY = isCompact ? '6px' : '6px';
+            const sealSize = isCompact ? 50 : 72;
+
+            const rowsHtml = [0, 1, 2, 3].map(i => {
+                const left = deceasedList[i];
+                const right = deceasedList[i + 4];
+                const leftText = left ? `${escapeHtml(left.memberNo)} &nbsp; ${escapeHtml(left.name)} &nbsp; ต.${escapeHtml(left.subdistrict)}` : '&nbsp;';
+                const rightText = right ? `${escapeHtml(right.memberNo)} &nbsp; ${escapeHtml(right.name)} &nbsp; ต.${escapeHtml(right.subdistrict)}` : '&nbsp;';
+                return `
+                    <tr>
+                        <td style="border:1px solid #000; text-align:center; padding:${cellPadY} 6px; width:36px; font-weight:500;">${i + 1}</td>
+                        <td style="border:1px solid #000; text-align:left; padding:${cellPadY} 10px; width:calc(50% - 36px); white-space:nowrap;">${leftText}</td>
+                        <td style="border:1px solid #000; text-align:center; padding:${cellPadY} 6px; width:36px; font-weight:500;">${i + 5}</td>
+                        <td style="border:1px solid #000; text-align:left; padding:${cellPadY} 10px; width:calc(50% - 36px); white-space:nowrap;">${rightText}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const defaultSealSvg = `
+                <svg width="${sealSize}" height="${sealSize}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;">
+                    <circle cx="50" cy="50" r="46" fill="#fff" stroke="#333" stroke-width="2.5"/>
+                    <circle cx="50" cy="50" r="35" fill="none" stroke="#333" stroke-width="1"/>
+                    <path d="M50 28 C44 28, 38 35, 38 45 L38 62 L62 62 L62 45 C62 35, 56 28, 50 28 Z" fill="none" stroke="#333" stroke-width="1.5"/>
+                    <text x="50" y="53" text-anchor="middle" font-size="11" font-family="Sarabun, sans-serif" font-weight="bold" fill="#222">รศ</text>
+                    <text x="50" y="76" text-anchor="middle" font-size="7.5" font-family="Sarabun, sans-serif" font-weight="bold" fill="#222">ชมรม อ.ราษีไศล</text>
+                    <text x="50" y="21" text-anchor="middle" font-size="6.5" font-family="Sarabun, sans-serif" fill="#222">ข้าราชการบำเหน็จบำนาญ</text>
+                </svg>
+            `;
+            const logoHtml = db.settings.logoBase64
+                ? `<img src="${db.settings.logoBase64}" alt="ตราสัญลักษณ์" style="display:inline-block; margin:0 auto; width:${sealSize}px; height:${sealSize}px; object-fit:contain; border-radius:50%;">`
+                : defaultSealSvg;
+
+            const receiverDisplay = escapeHtml(p.receiverName || db.settings.receiverName);
+            const copyBadgeHtml = copyLabel
+                ? `<div style="margin-top:2px;"><span style="display:inline-block; border:1px solid #000; border-radius:4px; padding:0 6px; font-size:9pt; font-weight:700;">${escapeHtml(copyLabel)}</span></div>`
+                : '';
+
+            return `
+                <div class="print-receipt" style="font-family: 'Sarabun', 'TH Sarabun New', 'Angsana New', sans-serif; color:#000; background:#fff; line-height:${isCompact ? '1.25' : '1.35'}; font-size:${isCompact ? '10pt' : '12pt'};">
+                    <div class="flex-row-print" style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:2px;">
+                        <div style="width:30%; text-align:left; font-size:${isCompact ? '9.8pt' : '11pt'}; color:#444; padding-top:1px;">
+                            เล่มที่ &nbsp;&nbsp; <span style="color:#000; font-weight:600;">${escapeHtml(p.receiptBook)}</span>
+                            ${copyBadgeHtml}
+                        </div>
+                        <div style="width:40%; display:flex; justify-content:center; text-align:center;">
+                            ${logoHtml}
+                        </div>
+                        <div style="width:30%; text-align:right; font-size:${isCompact ? '9.8pt' : '11pt'}; color:#444; padding-top:1px;">
+                            เลขที่ &nbsp;&nbsp; <span style="color:#000; font-weight:600;">${escapeHtml(p.receiptNo)}</span>
+                        </div>
+                    </div>
+
+                    <div style="text-align:center; margin-top:0; margin-bottom:2px;">
+                        <div style="font-size:${isCompact ? '14pt' : '17pt'}; font-weight:700; letter-spacing:0.5px;">ใบเสร็จรับเงิน</div>
+                        <div style="font-size:${isCompact ? '11.2pt' : '14pt'}; font-weight:700; margin-top:0;">${escapeHtml(db.settings.clubName)}</div>
+                    </div>
+
+                    <div style="text-align:center; font-size:${isCompact ? '10pt' : '11pt'}; margin:${isCompact ? '2px 0 4px 0' : '4px 0 6px 0'};">
+                        วันที่<span style="display:inline-block; border-bottom:1px dotted #000; min-width:38px; text-align:center; font-weight:600;">${dayStr}</span>เดือน<span style="display:inline-block; border-bottom:1px dotted #000; min-width:85px; text-align:center; font-weight:600;">${monthStr}</span>พ.ศ.<span style="display:inline-block; border-bottom:1px dotted #000; min-width:52px; text-align:center; font-weight:600;">${yearBEStr}</span>
+                    </div>
+
+                    <div style="font-size:${isCompact ? '10pt' : '11pt'}; margin-bottom:2px; line-height:${isCompact ? '1.35' : '1.6'};">
+                        ได้รับเงินจาก
+                        <span style="display:inline-block; border-bottom:1px dotted #000; min-width:220px; padding:0 6px; font-weight:700;">
+                            ${escapeHtml(p.memberName)} &nbsp;&nbsp;&nbsp; เลขสมาชิก ${escapeHtml(p.memberNo)}
+                        </span>
+                        เป็นค่าช่วยเหลือ
+                    </div>
+                    <div style="font-size:${isCompact ? '10pt' : '11.5pt'}; margin-bottom:${isCompact ? '4px' : '6px'};">
+                        ครอบครัวสมาชิก ที่ถึงแก่กรรม ศพละ <strong>${escapeHtml(p.ratePerPerson)}</strong> บาท จำนวน<span style="display:inline-block; border-bottom:1px dotted #000; min-width:36px; text-align:center; font-weight:700;">${deceasedList.length}</span>ศพ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ได้แก่
+                    </div>
+
+                    <table style="width:100%; table-layout:fixed; border-collapse:collapse; border:1px solid #000; font-size:${isCompact ? '9.8pt' : '10.5pt'}; margin-bottom:${isCompact ? '5px' : '8px'};">
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+
+                    <div style="text-align:center; font-size:${isCompact ? '10pt' : '11pt'}; font-weight:700; margin:${isCompact ? '4px 0 5px 0' : '8px 0 12px 0'};">
+                        รวมเป็นเงิน<span style="display:inline-block; border-bottom:1px dotted #000; min-width:140px; text-align:center; padding:0 6px;">${numberToThaiBaht(p.totalAmount)}</span>บาท ( ${formatNumber(p.totalAmount)}.- )
+                    </div>
+
+                    <div style="text-align:center; font-size:${isCompact ? '10pt' : '11pt'}; margin-top:${isCompact ? '4px' : '12px'};">
+                        (ลงชื่อ)<span style="display:inline-block; border-bottom:1px dotted #000; min-width:180px;">&nbsp;</span>ผู้รับเงิน ( ${receiverDisplay} )
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildReceiptA4PairHtml(p) {
+            return `
+                <div class="print-receipt-a4-pair">
+                    ${buildReceiptInnerHtml(p, 'ต้นฉบับ')}
+                    <div class="print-receipt-cut-line"><span>✂ รอยปรุสำหรับฉีก</span></div>
+                    ${buildReceiptInnerHtml(p, 'สำเนา')}
+                </div>
+            `;
+        }
+
+        function previewAndPrintReceipt(paymentId) {
+            const p = db.payments.find(x => x.id === paymentId);
+            if (!p) return;
+            openModal(`
+                <div class="p-6">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+                        <h3 class="text-lg font-bold text-navy-800">ตัวอย่างใบเสร็จรับเงิน (ต้นฉบับ + สำเนา บน A4 แผ่นเดียว)</h3>
+                        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+                    </div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-300 bg-white p-4 mb-4">
+                        ${buildReceiptA4PairHtml(p)}
+                    </div>
+                    <div class="flex flex-wrap justify-end gap-2">
+                        <button onclick="closeModal()" class="rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-600">ปิดหน้าต่าง</button>
+                        <button onclick="triggerPrint(buildReceiptA4PairHtml(db.payments.find(x=>x.id==='${p.id}')), 'A4 portrait', '6mm')" class="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700">พิมพ์ต้นฉบับ + สำเนา (A4 แผ่นเดียว)</button>
+                        <button onclick="triggerPrint(buildReceiptInnerHtml(db.payments.find(x=>x.id==='${p.id}')), 'A5 portrait', '8mm')" class="rounded-xl bg-navy-800 px-5 py-2 text-sm font-semibold text-white hover:bg-navy-700">พิมพ์ใบเดียว (A5 แนวตั้ง)</button>
+                    </div>
+                </div>
+            `, 'max-w-4xl');
+        }
+
+        // =====================================================================
+        // 10.5 หน้า 7: แบบฟอร์มนำส่งเงินประจำเดือน (A4 แนวนอน)
+        // =====================================================================
+        let remitSubdistrict = 'จิกสังข์ทอง';
+        let remitFilterMode = 'all';
+        let remitSendDate = '';
+        let remitLeaderName = '';
+        let remitTreasurerName = '';
+
+        function getRemittanceRows(round) {
+            const paidMap = new Map();
+            if (round) {
+                db.payments.filter(p => p.roundId === round.id).forEach(p => paidMap.set(p.memberId, p));
+            }
+            const membersInLine = db.members.filter(m =>
+                m.status === 'ปกติ' &&
+                (remitSubdistrict === 'ALL' || m.subdistrict === remitSubdistrict)
+            );
+            const filtered = remitFilterMode === 'paid'
+                ? membersInLine.filter(m => paidMap.has(m.id))
+                : membersInLine;
+
+            const roundDeceased = round
+                ? round.deceasedIds.map(id => db.deceased.find(d => d.id === id)).filter(Boolean).slice(0, 8)
+                : [];
+
+            return { filtered, paidMap, roundDeceased };
+        }
+
+        function buildRemittanceHtml() {
+            const round = db.rounds.find(r => r.id === selectedRoundId) || db.rounds[0];
+            if (!round) return `<p style="text-align:center; padding:24px;">ยังไม่มีรอบเรียกเก็บเงินประจำเดือน</p>`;
+
+            const { filtered, paidMap, roundDeceased } = getRemittanceRows(round);
+            const leader = remitLeaderName || db.settings.receiverName || 'นางดอกรัก โสดชัย';
+            const treasurer = remitTreasurerName || db.settings.treasurerName || 'นายอรุณ คงสุข';
+            const lineLabel = remitSubdistrict === 'ALL' ? 'ทุกตำบล' : `ต.${remitSubdistrict}`;
+            const deductPct = Number(db.settings.deductionPercent ?? 10);
+            const sendDateText = remitSendDate ? formatThaiDate(remitSendDate) : '..............................';
+
+            let grandTotal = 0;
+            const bodyRows = filtered.map((m, idx) => {
+                const p = paidMap.get(m.id);
+                const amount = p ? Number(p.totalAmount) : 0;
+                grandTotal += amount;
+                const dCells = [0, 1, 2, 3, 4, 5, 6, 7].map(i => {
+                    const d = roundDeceased[i];
+                    if (!d) return `<td style="border:1px solid #000; padding:6px 5px; text-align:center;">-</td>`;
+                    const isPaidThis = p && p.deceasedIds.includes(d.id);
+                    return `<td style="border:1px solid #000; padding:6px 5px; font-size:10pt; white-space:nowrap;">${isPaidThis ? escapeHtml(d.name) : ''}</td>`;
+                }).join('');
+
+                return `
+                    <tr>
+                        <td style="border:1px solid #000; padding:6px 5px; text-align:center;">${idx + 1}</td>
+                        <td style="border:1px solid #000; padding:6px 5px; text-align:center;">${escapeHtml(m.memberNo)}</td>
+                        <td style="border:1px solid #000; padding:6px 8px; white-space:nowrap;">${escapeHtml(m.name)}</td>
+                        ${dCells}
+                        <td style="border:1px solid #000; padding:6px 8px; text-align:right; font-weight:600;">${p ? formatNumber(amount) : ''}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const deductAmount = Math.round(grandTotal * (deductPct / 100));
+            const netTotal = grandTotal - deductAmount;
+
+            return `
+                <div class="print-remittance" style="font-family:'Sarabun', 'TH Sarabun New', Tahoma, sans-serif; color:#000; font-size:11.5pt; line-height:1.4;">
+                    <div style="text-align:center; margin-bottom:8px;">
+                        <div style="font-size:15.5pt; font-weight:700;">
+                            บัญชีเก็บเงินช่วยเหลือสมาชิกที่ถึงแก่กรรม &nbsp;&nbsp; สาย ${escapeHtml(lineLabel)} &nbsp;&nbsp; ${escapeHtml(leader)}
+                        </div>
+                        <div style="font-size:12.5pt; margin-top:3px;">
+                            ประจำเดือน &nbsp;<span style="display:inline-block; border-bottom:1px dotted #000; min-width:150px; text-align:center; font-weight:600;">${formatRoundLabel(round)}</span>
+                            &nbsp;&nbsp;&nbsp;&nbsp; ส่งวันที่ &nbsp;<span style="display:inline-block; border-bottom:1px dotted #000; min-width:150px; text-align:center; font-weight:600;">${sendDateText}</span>
+                        </div>
+                    </div>
+
+                    <table style="width:100%; border-collapse:collapse; border:1.5px solid #000; font-size:10.5pt;">
+                        <thead>
+                            <tr style="background-color:#b8cce4; color:#000;">
+                                <th style="border:1px solid #000; padding:8px 4px; text-align:center; width:38px;">เลข<br>ที่</th>
+                                <th style="border:1px solid #000; padding:8px 4px; text-align:center; width:60px;">สมา<br>ชิก</th>
+                                <th style="border:1px solid #000; padding:8px 8px; text-align:center; min-width:145px;">ชื่อ</th>
+                                ${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<th style="border:1px solid #000; padding:8px 4px; text-align:center; min-width:96px;">ศพ ${n}</th>`).join('')}
+                                <th style="border:1px solid #000; padding:8px 6px; text-align:center; width:66px;">รวม<br>เป็น</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${bodyRows || `<tr><td colspan="12" style="border:1px solid #000; padding:12px; text-align:center; color:#555;">ไม่พบข้อมูลสมาชิกตามเงื่อนไขที่เลือก</td></tr>`}
+                        </tbody>
+                    </table>
+
+                    <div class="flex-row-print" style="display:flex; justify-content:space-between; align-items:flex-start; margin-top:16px; gap:24px; font-size:11pt;">
+                        <div style="width:52%;">
+                            <div style="margin-bottom:14px;">
+                                ผู้ส่งเงิน <span style="display:inline-block; border-bottom:1px dotted #000; width:190px;">&nbsp;</span> หัวหน้าสาย
+                                <div style="padding-left:52px; margin-top:2px;">( ${escapeHtml(leader)} )</div>
+                            </div>
+                            <div>
+                                ผู้รับเงิน <span style="display:inline-block; border-bottom:1px dotted #000; width:190px;">&nbsp;</span> เหรัญญิก
+                                <div style="padding-left:52px; margin-top:2px;">( ${escapeHtml(treasurer)} )</div>
+                            </div>
+                        </div>
+
+                        <div style="width:42%; max-width:340px;">
+                            <table style="width:100%; border-collapse:collapse; font-size:11pt;">
+                                <tr>
+                                    <td style="padding:3px 6px; text-align:right; font-weight:600; width:45%;">จำนวนเงิน =</td>
+                                    <td style="padding:3px 8px; text-align:right; border-bottom:1px dotted #666; font-weight:700;">${formatNumber(grandTotal)}</td>
+                                    <td style="padding:3px 6px; width:42px;">บาท</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:3px 6px; text-align:right; font-weight:600;">หัก ${deductPct}% =</td>
+                                    <td style="padding:3px 8px; text-align:right; border-bottom:1px dotted #666; font-weight:700;">${formatNumber(deductAmount)}</td>
+                                    <td style="padding:3px 6px;">บาท</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:4px 6px; text-align:right; font-weight:700;">คงเหลือ =</td>
+                                    <td style="padding:4px 8px; text-align:right; border-bottom:2px double #000; font-weight:700; font-size:12pt;">${formatNumber(netTotal)}</td>
+                                    <td style="padding:4px 6px; font-weight:700;">บาท</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRemittance() {
+            const container = document.getElementById('main-content');
+            if (!remitLeaderName) remitLeaderName = db.settings.receiverName || 'นางดอกรัก โสดชัย';
+            if (!remitTreasurerName) remitTreasurerName = db.settings.treasurerName || 'นายอรุณ คงสุข';
+            const round = db.rounds.find(r => r.id === selectedRoundId) || db.rounds[0];
+
+            const uniqueSubs = Array.from(new Set([...SUBDISTRICTS, ...db.members.map(m => m.subdistrict)])).filter(Boolean);
+
+            container.innerHTML = `
+                <div class="mb-5 rounded-2xl bg-white p-5 shadow-xs border border-slate-200 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-navy-800 mb-1">รอบเดือน / ปี พ.ศ.</label>
+                            <select onchange="selectedRoundId=this.value; renderRemittance();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium">
+                                ${db.rounds.map(r => `<option value="${r.id}" ${r.id === (round && round.id) ? 'selected' : ''}>${formatRoundLabel(r)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-navy-800 mb-1">สาย / ตำบล</label>
+                            <select onchange="remitSubdistrict=this.value; renderRemittance();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium">
+                                <option value="ALL" ${remitSubdistrict === 'ALL' ? 'selected' : ''}>ทั้งหมด (ทุกตำบล)</option>
+                                ${uniqueSubs.map(s => `<option value="${escapeHtml(s)}" ${remitSubdistrict === s ? 'selected' : ''}>ต.${escapeHtml(s)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-navy-800 mb-1">วันที่ส่งเงิน</label>
+                            <input type="date" value="${remitSendDate}" onchange="remitSendDate=this.value; document.getElementById('remittance-preview-box').innerHTML=buildRemittanceHtml();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-navy-800 mb-1">การแสดงรายชื่อ</label>
+                            <select onchange="remitFilterMode=this.value; document.getElementById('remittance-preview-box').innerHTML=buildRemittanceHtml();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium">
+                                <option value="all" ${remitFilterMode === 'all' ? 'selected' : ''}>สมาชิกทั้งหมดในสาย</option>
+                                <option value="paid" ${remitFilterMode === 'paid' ? 'selected' : ''}>เฉพาะสมาชิกที่ชำระแล้ว</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                        <div>
+                            <label class="block text-xs font-semibold text-navy-800 mb-1">ชื่อหัวหน้าสาย (ผู้ส่งเงิน)</label>
+                            <input type="text" value="${escapeHtml(remitLeaderName)}" oninput="remitLeaderName=this.value; document.getElementById('remittance-preview-box').innerHTML=buildRemittanceHtml();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-navy-800 mb-1">ชื่อเหรัญญิก (ผู้รับเงิน)</label>
+                            <input type="text" value="${escapeHtml(remitTreasurerName)}" oninput="remitTreasurerName=this.value; document.getElementById('remittance-preview-box').innerHTML=buildRemittanceHtml();" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <div class="flex gap-2 sm:col-span-2">
+                            <button onclick="printRemittanceForm()" class="flex-1 rounded-xl bg-navy-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-700 transition">พิมพ์แบบฟอร์ม (A4 แนวนอน)</button>
+                            <button onclick="exportRemittanceCSV()" class="flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 transition">ส่งออก Excel (.csv)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl bg-white p-5 shadow-xs border border-slate-200 overflow-x-auto">
+                    <div id="remittance-preview-box">${buildRemittanceHtml()}</div>
+                </div>
+            `;
+        }
+
+        function printRemittanceForm() {
+            triggerPrint(buildRemittanceHtml(), 'A4 landscape', '8mm');
+        }
+
+        function exportRemittanceCSV() {
+            const round = db.rounds.find(r => r.id === selectedRoundId) || db.rounds[0];
+            if (!round) return;
+            const { filtered, paidMap, roundDeceased } = getRemittanceRows(round);
+            const headers = ['เลขที่', 'สมาชิก', 'ชื่อ', 'ศพ 1', 'ศพ 2', 'ศพ 3', 'ศพ 4', 'ศพ 5', 'ศพ 6', 'ศพ 7', 'ศพ 8', 'รวมเป็น'];
+            let grandTotal = 0;
+            const rows = filtered.map((m, idx) => {
+                const p = paidMap.get(m.id);
+                const amt = p ? Number(p.totalAmount) : 0;
+                grandTotal += amt;
+                const dCols = [0, 1, 2, 3, 4, 5, 6, 7].map(i => {
+                    const d = roundDeceased[i];
+                    return (d && p && p.deceasedIds.includes(d.id)) ? d.name : '';
+                });
+                return [idx + 1, m.memberNo, m.name, ...dCols, p ? amt : ''];
+            });
+            const deductPct = Number(db.settings.deductionPercent ?? 10);
+            const deductAmt = Math.round(grandTotal * (deductPct / 100));
+            rows.push(['', '', '', '', '', '', '', '', '', '', 'จำนวนเงิน =', grandTotal]);
+            rows.push(['', '', '', '', '', '', '', '', '', '', `หัก ${deductPct}% =`, deductAmt]);
+            rows.push(['', '', '', '', '', '', '', '', '', '', 'คงเหลือ =', grandTotal - deductAmt]);
+            exportToCSV(`remittance_${round.id}_${remitSubdistrict}.csv`, headers, rows);
+        }
+
+        // =====================================================================
+        // 11. หน้า 8: รายงานและสรุปยอด
+        // =====================================================================
+        let reportType = 'overview';
+        function renderReports() {
+            const container = document.getElementById('main-content');
+            const round = db.rounds.find(r => r.id === selectedRoundId) || db.rounds[0];
+
+            container.innerHTML = `
+                <div class="mb-5 rounded-2xl bg-white p-5 shadow-xs border border-slate-200">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                        <div>
+                            <label class="block text-sm font-semibold text-navy-800 mb-1">ประเภทรายงาน</label>
+                            <select onchange="reportType=this.value; renderReports();" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium">
+                                <option value="overview" ${reportType === 'overview' ? 'selected' : ''}>รายงานภาพรวมประจำเดือน</option>
+                                <option value="paid" ${reportType === 'paid' ? 'selected' : ''}>รายชื่อสมาชิกที่ชำระเงินแล้ว</option>
+                                <option value="unpaid" ${reportType === 'unpaid' ? 'selected' : ''}>รายชื่อสมาชิกค้างชำระ</option>
+                                <option value="per_deceased" ${reportType === 'per_deceased' ? 'selected' : ''}>ยอดเงินที่ได้รับต่อผู้เสียชีวิต (สรุปแจกจ่าย)</option>
+                                <option value="yearly" ${reportType === 'yearly' ? 'selected' : ''}>รายงานสะสมทั้งปี พ.ศ.</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-navy-800 mb-1">รอบเดือน / ปี พ.ศ.</label>
+                            <select onchange="selectedRoundId=this.value; renderReports();" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium">
+                                ${db.rounds.map(r => `<option value="${r.id}" ${r.id === (round && round.id) ? 'selected' : ''}>${formatRoundLabel(r)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="printCurrentReport()" class="flex-1 rounded-xl bg-navy-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-700">พิมพ์รายงาน A4</button>
+                            <button onclick="exportCurrentReportCSV()" class="flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">ส่งออก Excel</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="report-content-wrap" class="rounded-2xl bg-white p-6 shadow-xs border border-slate-200 overflow-x-auto"></div>
+            `;
+            renderReportBody();
+        }
+
+        function getReportData() {
+            const round = db.rounds.find(r => r.id === selectedRoundId) || db.rounds[0];
+            const activeMembers = db.members.filter(m => m.status === 'ปกติ');
+            const payments = round ? db.payments.filter(p => p.roundId === round.id) : [];
+            const paidIds = new Set(payments.map(p => p.memberId));
+            return { round, activeMembers, payments, paidIds };
+        }
+
+        function renderReportBody() {
+            const wrap = document.getElementById('report-content-wrap');
+            if (!wrap) return;
+            const { round, activeMembers, payments, paidIds } = getReportData();
+            if (!round) { wrap.innerHTML = `<p class="text-slate-400 text-center py-8">ไม่มีข้อมูลรอบจัดเก็บ</p>`; return; }
+
+            if (reportType === 'overview') {
+                const totalActual = payments.reduce((s, p) => s + Number(p.totalAmount), 0);
+                const totalExpected = activeMembers.length * round.totalPerMember;
+                wrap.innerHTML = `
+                    <h3 class="text-lg font-bold text-navy-800 mb-4">รายงานภาพรวมประจำเดือน ${formatRoundLabel(round)}</h3>
+                    <table class="w-full text-sm border border-slate-200">
+                        <tbody class="divide-y divide-slate-200">
+                            <tr><td class="px-4 py-3 font-medium bg-slate-50 w-1/2">จำนวนสมาชิกปกติทั้งหมด</td><td class="px-4 py-3 text-right font-bold">${formatNumber(activeMembers.length)} คน</td></tr>
+                            <tr><td class="px-4 py-3 font-medium bg-slate-50">จำนวนสมาชิกที่ชำระเงินแล้ว</td><td class="px-4 py-3 text-right font-bold text-emerald-600">${formatNumber(paidIds.size)} คน</td></tr>
+                            <tr><td class="px-4 py-3 font-medium bg-slate-50">จำนวนสมาชิกค้างชำระ</td><td class="px-4 py-3 text-right font-bold text-rose-600">${formatNumber(Math.max(0, activeMembers.length - paidIds.size))} คน</td></tr>
+                            <tr><td class="px-4 py-3 font-medium bg-slate-50">จำนวนผู้เสียชีวิตในรอบนี้</td><td class="px-4 py-3 text-right font-bold">${round.deceasedIds.length} ราย</td></tr>
+                            <tr><td class="px-4 py-3 font-medium bg-slate-50">ยอดเรียกเก็บคาดการณ์รวม</td><td class="px-4 py-3 text-right font-bold">${formatNumber(totalExpected)} บาท</td></tr>
+                            <tr><td class="px-4 py-3 font-bold bg-navy-50 text-navy-800">ยอดเงินรับจริงทั้งหมด</td><td class="px-4 py-3 text-right font-bold text-lg text-navy-800">${formatNumber(totalActual)} บาท</td></tr>
+                        </tbody>
+                    </table>`;
+            } else if (reportType === 'paid') {
+                const total = payments.reduce((s, p) => s + Number(p.totalAmount), 0);
+                wrap.innerHTML = `
+                    <h3 class="text-lg font-bold text-navy-800 mb-4">รายชื่อสมาชิกที่ชำระเงินแล้ว (${formatRoundLabel(round)}) - รวม ${formatNumber(total)} บาท</h3>
+                    <table class="w-full text-sm text-left border border-slate-200">
+                        <thead class="bg-navy-50 text-navy-800"><tr><th class="p-3 border">ลำดับ</th><th class="p-3 border">เลขที่ใบเสร็จ</th><th class="p-3 border">เลขที่สมาชิก</th><th class="p-3 border">ชื่อ-นามสกุล</th><th class="p-3 border text-right">จำนวนเงิน</th></tr></thead>
+                        <tbody>${payments.map((p, i) => `<tr><td class="p-2.5 border">${i+1}</td><td class="p-2.5 border">${p.receiptBook}/${p.receiptNo}</td><td class="p-2.5 border">${escapeHtml(p.memberNo)}</td><td class="p-2.5 border">${escapeHtml(p.memberName)}</td><td class="p-2.5 border text-right font-bold">${formatNumber(p.totalAmount)}</td></tr>`).join('')}</tbody>
+                    </table>`;
+            } else if (reportType === 'unpaid') {
+                const unpaid = activeMembers.filter(m => !paidIds.has(m.id));
+                wrap.innerHTML = `
+                    <h3 class="text-lg font-bold text-navy-800 mb-4">รายชื่อสมาชิกค้างชำระ (${formatRoundLabel(round)}) - จำนวน ${unpaid.length} คน</h3>
+                    <table class="w-full text-sm text-left border border-slate-200">
+                        <thead class="bg-navy-50 text-navy-800"><tr><th class="p-3 border">ลำดับ</th><th class="p-3 border">เลขที่สมาชิก</th><th class="p-3 border">ชื่อ-นามสกุล</th><th class="p-3 border">ตำบล</th><th class="p-3 border text-right">ยอดค้างชำระ</th></tr></thead>
+                        <tbody>${unpaid.map((m, i) => `<tr><td class="p-2.5 border">${i+1}</td><td class="p-2.5 border">${escapeHtml(m.memberNo)}</td><td class="p-2.5 border">${escapeHtml(m.name)}</td><td class="p-2.5 border">${escapeHtml(m.subdistrict)}</td><td class="p-2.5 border text-right text-rose-600 font-bold">${formatNumber(round.totalPerMember)}</td></tr>`).join('')}</tbody>
+                    </table>`;
+            } else if (reportType === 'per_deceased') {
+                const rows = round.deceasedIds.map(dId => {
+                    const d = db.deceased.find(x => x.id === dId);
+                    const count = payments.filter(p => p.deceasedIds.includes(dId)).length;
+                    return { d, count, total: count * round.ratePerPerson };
+                }).filter(x => x.d);
+                wrap.innerHTML = `
+                    <h3 class="text-lg font-bold text-navy-800 mb-4">สรุปยอดเงินที่ได้รับต่อผู้เสียชีวิต (${formatRoundLabel(round)})</h3>
+                    <table class="w-full text-sm text-left border border-slate-200">
+                        <thead class="bg-navy-50 text-navy-800"><tr><th class="p-3 border text-center">ลำดับ/ปี</th><th class="p-3 border">ชื่อผู้เสียชีวิต</th><th class="p-3 border">ตำบล</th><th class="p-3 border text-center">จำนวนผู้ร่วมจ่าย</th><th class="p-3 border text-right">ยอดรับรวม (บาท)</th></tr></thead>
+                        <tbody>${rows.map((r, i) => `<tr><td class="p-2.5 border text-center font-bold text-gold-600">${escapeHtml(formatDeceasedSeqLabel(r.d.seqOrder, r.d.deathYearBE, r.d.seqNo || String(i+1)))}</td><td class="p-2.5 border font-medium">${escapeHtml(r.d.name)}</td><td class="p-2.5 border">${escapeHtml(r.d.subdistrict)}</td><td class="p-2.5 border text-center">${r.count} คน</td><td class="p-2.5 border text-right font-bold text-emerald-700">${formatNumber(r.total)}</td></tr>`).join('')}</tbody>
+                    </table>`;
+            } else {
+                const year = db.settings.currentYearBE;
+                const yearRounds = db.rounds.filter(r => r.yearBE === year);
+                const grandTotal = db.payments.filter(p => yearRounds.some(r => r.id === p.roundId)).reduce((s, p) => s + Number(p.totalAmount), 0);
+                wrap.innerHTML = `
+                    <h3 class="text-lg font-bold text-navy-800 mb-4">รายงานสะสมทั้งปี พ.ศ. ${year} (รวมทั้งสิ้น ${formatNumber(grandTotal)} บาท)</h3>
+                    <table class="w-full text-sm text-left border border-slate-200">
+                        <thead class="bg-navy-50 text-navy-800"><tr><th class="p-3 border">รอบเดือน</th><th class="p-3 border text-center">ผู้เสียชีวิต</th><th class="p-3 border text-center">จำนวนผู้ชำระ</th><th class="p-3 border text-right">ยอดรับจริง (บาท)</th></tr></thead>
+                        <tbody>${yearRounds.map(r => {
+                            const ps = db.payments.filter(p => p.roundId === r.id);
+                            return `<tr><td class="p-2.5 border font-medium">${formatRoundLabel(r)}</td><td class="p-2.5 border text-center">${r.deceasedIds.length} ราย</td><td class="p-2.5 border text-center">${ps.length} คน</td><td class="p-2.5 border text-right font-bold">${formatNumber(ps.reduce((s,p)=>s+Number(p.totalAmount),0))}</td></tr>`;
+                        }).join('')}</tbody>
+                    </table>`;
+            }
+        }
+
+        function printCurrentReport() {
+            const content = document.getElementById('report-content-wrap').innerHTML;
+            triggerPrint(`<div class="print-a4"><div style="text-align:center; margin-bottom:14px;"><div style="font-size:16pt; font-weight:bold;">${escapeHtml(db.settings.clubName)}</div><div style="font-size:10pt; color:#555;">พิมพ์เมื่อวันที่ ${formatThaiDate(getTodayISO())}</div></div>${content}</div>`, 'A4 portrait', '10mm');
+        }
+
+        function exportCurrentReportCSV() {
+            const { round, activeMembers, payments, paidIds } = getReportData();
+            if (!round) return;
+            if (reportType === 'paid') {
+                exportToCSV(`paid_${round.id}.csv`, ['เลขที่ใบเสร็จ', 'วันที่ชำระ', 'เลขที่สมาชิก', 'ชื่อ-นามสกุล', 'จำนวนเงิน'], payments.map(p => [`${p.receiptBook}/${p.receiptNo}`, p.payDate, p.memberNo, p.memberName, p.totalAmount]));
+            } else if (reportType === 'unpaid') {
+                const unpaid = activeMembers.filter(m => !paidIds.has(m.id));
+                exportToCSV(`unpaid_${round.id}.csv`, ['เลขที่สมาชิก', 'ชื่อ-นามสกุล', 'ตำบล', 'ยอดค้างชำระ'], unpaid.map(m => [m.memberNo, m.name, m.subdistrict, round.totalPerMember]));
+            } else if (reportType === 'per_deceased') {
+                const rows = round.deceasedIds.map(dId => {
+                    const d = db.deceased.find(x => x.id === dId);
+                    const count = payments.filter(p => p.deceasedIds.includes(dId)).length;
+                    return [d ? formatDeceasedSeqLabel(d.seqOrder, d.deathYearBE, d.seqNo) : '', d ? d.memberNo : '', d ? d.name : '', d ? d.subdistrict : '', count, count * round.ratePerPerson];
+                });
+                exportToCSV(`deceased_summary_${round.id}.csv`, ['ลำดับ/ปี', 'เลขที่สมาชิก', 'ชื่อผู้เสียชีวิต', 'ตำบล', 'จำนวนผู้ร่วมจ่าย', 'ยอดรับรวม(บาท)'], rows);
+            } else {
+                const totalActual = payments.reduce((s, p) => s + Number(p.totalAmount), 0);
+                exportToCSV(`overview_${round.id}.csv`, ['รายการ', 'จำนวน'], [
+                    ['สมาชิกทั้งหมด(ปกติ)', activeMembers.length],
+                    ['ชำระเงินแล้ว', paidIds.size],
+                    ['ค้างชำระ', Math.max(0, activeMembers.length - paidIds.size)],
+                    ['ผู้เสียชีวิตประจำเดือน', round.deceasedIds.length],
+                    ['ยอดรับเงินจริง(บาท)', totalActual]
+                ]);
+            }
+        }
+
+        // =====================================================================
+        // 12. หน้า 9: ตั้งค่าโปรแกรม
+        // =====================================================================
+        function renderSettings() {
+            const s = db.settings;
+            const container = document.getElementById('main-content');
+            container.innerHTML = `
+                <div class="max-w-3xl rounded-2xl bg-white p-6 shadow-xs border border-slate-200">
+                    <h3 class="text-lg font-bold text-navy-800 mb-4 border-b border-slate-200 pb-3">ตั้งค่าข้อมูลชมรมและพารามิเตอร์ระบบ</h3>
+                    <form onsubmit="saveSettings(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อชมรม</label>
+                            <input required name="clubName" value="${escapeHtml(s.clubName)}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                        </div>
+                        <div class="flex flex-wrap items-center gap-4 rounded-xl bg-slate-50 p-4 border border-slate-200">
+                            <div class="h-16 w-16 rounded-xl border border-slate-300 bg-white flex items-center justify-center overflow-hidden">
+                                ${s.logoBase64 ? `<img src="${s.logoBase64}" class="h-full w-full object-contain">` : '<span class="text-xs text-slate-400">ไม่มีโลโก้</span>'}
+                            </div>
+                            <div class="flex-1 min-w-[200px]">
+                                <label class="block text-sm font-medium text-slate-700 mb-1">ตราสัญลักษณ์ / โลโก้ชมรม (รูปภาพ)</label>
+                                <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="text-sm text-slate-600">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">เงินช่วยเหลือต่อศพ (บาท)</label>
+                                <input required type="number" name="ratePerDeceased" value="${s.ratePerDeceased}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">ยอดเรียกเก็บต่อเดือนมาตรฐาน (บาท)</label>
+                                <input required type="number" name="monthlyFee" value="${s.monthlyFee}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">เล่มที่ใบเสร็จปัจจุบัน</label>
+                                <input required name="receiptBook" value="${escapeHtml(s.receiptBook)}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">เลขที่ใบเสร็จถัดไป (รันอัตโนมัติ)</label>
+                                <input required type="number" name="nextReceiptNo" value="${s.nextReceiptNo}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อผู้รับเงินประจำ</label>
+                                <input required name="receiverName" value="${escapeHtml(s.receiverName)}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อเหรัญญิก (แบบฟอร์มนำส่งเงิน)</label>
+                                <input required name="treasurerName" value="${escapeHtml(s.treasurerName || 'นายอรุณ คงสุข')}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">เปอร์เซ็นต์หักค่าใช้จ่าย (%)</label>
+                                <input required type="number" min="0" max="100" name="deductionPercent" value="${s.deductionPercent ?? 10}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">ปี พ.ศ. ปัจจุบัน</label>
+                                <input required type="number" name="currentYearBE" value="${s.currentYearBE}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+                            </div>
+                        </div>
+                        <div class="pt-4 border-t border-slate-200 flex justify-end">
+                            <button type="submit" class="rounded-xl bg-navy-800 px-6 py-2.5 text-sm font-semibold text-white hover:bg-navy-700">บันทึกการตั้งค่า</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+
+        function handleLogoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                db.settings.logoBase64 = evt.target.result;
+                saveDatabase();
+                renderShellHeader();
+                renderSettings();
+                showToast('อัปโหลดโลโก้ชมรมเรียบร้อยแล้ว');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveSettings(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            db.settings.clubName = fd.get('clubName').trim();
+            db.settings.ratePerDeceased = Number(fd.get('ratePerDeceased')) || 50;
+            db.settings.monthlyFee = Number(fd.get('monthlyFee')) || 400;
+            db.settings.receiptBook = fd.get('receiptBook').trim();
+            db.settings.nextReceiptNo = Number(fd.get('nextReceiptNo')) || 1;
+            db.settings.receiverName = fd.get('receiverName').trim();
+            db.settings.treasurerName = fd.get('treasurerName').trim() || 'นายอรุณ คงสุข';
+            db.settings.deductionPercent = Number(fd.get('deductionPercent') ?? 10);
+            db.settings.currentYearBE = Number(fd.get('currentYearBE')) || 2569;
+            saveDatabase();
+            renderShellHeader();
+            showToast('บันทึกการตั้งค่าเรียบร้อยแล้ว');
+        }
+
+        // =====================================================================
+        // 13. หน้า 10: สำรองและกู้คืนข้อมูล
+        // =====================================================================
+        function renderBackup() {
+            const container = document.getElementById('main-content');
+            const last = db.settings.lastBackupAt ? new Date(db.settings.lastBackupAt).toLocaleString('th-TH') : 'ยังไม่เคยสำรองข้อมูล';
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl">
+                    <div class="rounded-2xl bg-white p-6 shadow-xs border border-slate-200">
+                        <h3 class="text-lg font-bold text-navy-800 mb-2">สำรองฐานข้อมูล (Backup)</h3>
+                        <p class="text-sm text-slate-500 mb-4">ดาวน์โหลดข้อมูลทั้งหมดเก็บไว้ในเครื่องเป็นไฟล์ .json เพื่อความปลอดภัย</p>
+                        <p class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 mb-5 border border-slate-200">
+                            วันที่สำรองข้อมูลล่าสุด: <strong class="text-navy-800">${last}</strong>
+                        </p>
+                        <button onclick="downloadBackup()" class="w-full rounded-xl bg-navy-800 px-5 py-3 text-sm font-semibold text-white hover:bg-navy-700">ดาวน์โหลดไฟล์สำรอง (.json)</button>
+                    </div>
+
+                    <div class="rounded-2xl bg-white p-6 shadow-xs border border-slate-200">
+                        <h3 class="text-lg font-bold text-navy-800 mb-2">กู้คืนข้อมูล (Restore)</h3>
+                        <p class="text-sm text-slate-500 mb-4">เลือกไฟล์สำรอง (.json) ที่เคยดาวน์โหลดไว้เพื่อกู้คืนข้อมูลกลับเข้าสู่ระบบ</p>
+                        <input type="file" accept=".json,application/json" onchange="restoreBackup(event)" class="block w-full text-sm text-slate-600 border border-slate-300 rounded-xl p-2 bg-slate-50 mb-4">
+                        <p class="text-xs text-rose-600">* ข้อมูลปัจจุบันจะถูกแทนที่ด้วยข้อมูลจากไฟล์สำรอง</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function downloadBackup() {
+            db.settings.lastBackupAt = new Date().toISOString();
+            saveDatabase();
+            const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `rasi_cremation_backup_${getTodayISO()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('สำรองข้อมูลเรียบร้อยแล้ว');
+            renderBackup();
+        }
+
+        function restoreBackup(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    if (!parsed.settings || !Array.isArray(parsed.members)) {
+                        throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');
+                    }
+                    db = parsed;
+                    saveDatabase();
+                    renderShellHeader();
+                    showToast('กู้คืนข้อมูลสำเร็จเรียบร้อยแล้ว');
+                    navigateTo('dashboard');
+                } catch (err) {
+                    showToast('ไม่สามารถกู้คืนข้อมูลได้: ไฟล์ไม่ถูกต้อง', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // เริ่มต้นระบบเมื่อโหลดหน้าเว็บ
+        window.onload = function() {
+            navigateTo('dashboard');
+        };
+    </script>
+</body>
+</html>
