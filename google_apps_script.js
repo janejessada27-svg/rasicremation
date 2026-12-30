@@ -1,14 +1,3 @@
-/**
- * Google Apps Script Web App สำหรับเก็บฐานข้อมูลของระบบบริหารเงินฌาปนกิจ
- * วิธีใช้:
- * 1. สร้าง Google Sheets ใหม่ 1 ไฟล์
- * 2. ไปที่ Extensions -> Apps Script แล้ววางโค้ดนี้ลงไป
- * 3. กด Deploy -> New deployment -> Web app
- *    - Execute as: Me
- *    - Who has access: Anyone
- * 4. คัดลอก Web App URL ไปใส่ในเมนู 10. สำรองและกู้คืนข้อมูล ของหน้าเว็บ
- */
-
 const SHEET_NAME = 'DatabaseStore';
 
 function getStoreSheet_() {
