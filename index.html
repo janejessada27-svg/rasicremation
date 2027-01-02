@@ -2529,27 +2529,42 @@
             const sendDateText = remitSendDate ? formatThaiDate(remitSendDate) : '..............................';
 
             let grandTotal = 0;
-            const bodyRows = filtered.map((m, idx) => {
-                const p = paidMap.get(m.id);
-                const amount = p ? Number(p.totalAmount) : 0;
-                grandTotal += amount;
-                const dCells = [0, 1, 2, 3, 4, 5, 6, 7].map(i => {
-                    const d = roundDeceased[i];
-                    if (!d) return `<td style="border:1px solid #000; padding:6px 5px; text-align:center;">-</td>`;
-                    const isPaidThis = p && p.deceasedIds.includes(d.id);
-                    return `<td style="border:1px solid #000; padding:6px 5px; font-size:10pt; white-space:nowrap;">${isPaidThis ? escapeHtml(d.name) : ''}</td>`;
-                }).join('');
+const bodyRows = filtered.map((m, idx) => {
+    const p = paidMap.get(m.id);
+    const amount = p ? Number(p.totalAmount) : 0;
+    grandTotal += amount;
 
-                return `
-                    <tr>
-                        <td style="border:1px solid #000; padding:6px 5px; text-align:center;">${idx + 1}</td>
-                        <td style="border:1px solid #000; padding:6px 5px; text-align:center;">${escapeHtml(m.memberNo)}</td>
-                        <td style="border:1px solid #000; padding:6px 8px; white-space:nowrap;">${escapeHtml(m.name)}</td>
-                        ${dCells}
-                        <td style="border:1px solid #000; padding:6px 8px; text-align:right; font-weight:600;">${p ? formatNumber(amount) : ''}</td>
-                    </tr>
-                `;
-            }).join('');
+    // ดึงรายชื่อผู้เสียชีวิตจากใบเสร็จของสมาชิกคนนี้โดยตรง (ตาม p.deceasedIds)
+    const paidDeceasedList = (p && Array.isArray(p.deceasedIds))
+        ? p.deceasedIds.map(did => {
+            const allList = (typeof state !== 'undefined' && Array.isArray(state.deceased))
+                ? state.deceased
+                : (typeof db !== 'undefined' && Array.isArray(db.deceased))
+                    ? db.deceased
+                    : roundDeceased;
+            return allList.find(x => String(x.id) === String(did)) || roundDeceased.find(x => String(x.id) === String(did));
+        }).filter(Boolean)
+        : [];
+
+    // นำรายชื่อผู้เสียชีวิตที่สมาชิกคนนี้จ่ายจริง มาเรียงลงช่อง ศพ 1 ถึง ศพ 8
+    const dCells = [0, 1, 2, 3, 4, 5, 6, 7].map(i => {
+        const d = paidDeceasedList[i];
+        if (!p) {
+            return `<td style="border:1px solid #000; padding:6px 5px; font-size:10pt; white-space:nowrap;"></td>`;
+        }
+        return `<td style="border:1px solid #000; padding:6px 5px; font-size:10pt; white-space:nowrap;">${d ? escapeHtml(d.name) : ''}</td>`;
+    }).join('');
+
+    return `
+        <tr>
+            <td style="border:1px solid #000; padding:6px 5px; text-align:center;">${idx + 1}</td>
+            <td style="border:1px solid #000; padding:6px 5px; text-align:center;">${escapeHtml(m.memberNo)}</td>
+            <td style="border:1px solid #000; padding:6px 8px; white-space:nowrap;">${escapeHtml(m.name)}</td>
+            ${dCells}
+            <td style="border:1px solid #000; padding:6px 8px; text-align:right; font-weight:600;">${p ? formatNumber(amount) : ''}</td>
+        </tr>
+    `;
+}).join('');
 
             const deductAmount = Math.round(grandTotal * (deductPct / 100));
             const netTotal = grandTotal - deductAmount;
